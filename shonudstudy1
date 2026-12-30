@@ -1,0 +1,1840 @@
+```html
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="겨울방학 플래너" />
+  <meta name="theme-color" content="#2B3A67" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232B3A67'/%3E%3Crect x='8' y='8' width='48' height='48' rx='12' fill='none' stroke='%23F472B6' stroke-width='3'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-family='sans-serif' font-weight='800' font-size='22' fill='%23FFFFFF'%3E10m%3C/text%3E%3C/svg%3E" />
+  <title>고2 겨울방학 10분 스터디 플래너</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Pretendard', 'Noto Sans KR', 'sans-serif'] },
+          colors: {
+            navy: { 50: '#EEF1F8', 100: '#DCE2F0', 600: '#3B4F85', 700: '#2B3A67', 800: '#1E2952' },
+            pinkw: { 50: '#FFF5F8', 100: '#FCE7F3', 300: '#F9A8D4', 400: '#F472B6', 500: '#FB7185', 600: '#E11D48' },
+            basebg: '#F8F7FB',
+            line: '#EAE6F0'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Pretendard', 'Noto Sans KR', sans-serif;
+      background-color: #F8F7FB;
+      color: #1F2937;
+      -webkit-tap-highlight-color: transparent;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #F8F7FB; }
+    ::-webkit-scrollbar-thumb { background: #D4CEE0; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #B0A6C4; }
+
+    .ten-min-cell {
+      transition: transform 0.08s ease, opacity 0.12s ease;
+      cursor: pointer;
+    }
+    .ten-min-cell:hover {
+      opacity: 0.85;
+      box-shadow: inset 0 0 0 1.5px #2B3A67;
+    }
+    .fixed-bg {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(43, 58, 103, 0.08),
+        rgba(43, 58, 103, 0.08) 4px,
+        rgba(244, 114, 182, 0.10) 4px,
+        rgba(244, 114, 182, 0.10) 8px
+      );
+      border: 1px dashed rgba(43, 58, 103, 0.35);
+    }
+    .tab-active {
+      background-color: #FFFFFF;
+      color: #2B3A67;
+      box-shadow: 0 2px 8px rgba(30, 41, 82, 0.2);
+    }
+    .modal-backdrop {
+      background: rgba(30, 41, 82, 0.48);
+      backdrop-filter: blur(3px);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-navy-700 text-white shadow-md">
+    <div class="max-w-[1440px] mx-auto px-3 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-pinkw-400/20 border border-pinkw-300/50 flex items-center justify-center text-pinkw-300 font-extrabold text-sm">
+          10m
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight flex items-center gap-2">
+            고2 겨울방학 10분 스터디 플래너
+            <span class="hidden sm:inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-navy-600 text-pinkw-100">2027.01.01 ~ 02.28</span>
+          </h1>
+          <p class="text-[11px] text-navy-100/80" id="header-sync-status">기기 자동 저장 활성화됨</p>
+        </div>
+      </div>
+
+      <!-- 5-Tab Navigation -->
+      <nav class="flex items-center gap-1 bg-navy-800/70 p-1 rounded-2xl overflow-x-auto max-w-full">
+        <button onclick="switchTab('weekly')" id="nav-weekly" class="nav-btn px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition">주간 타임테이블</button>
+        <button onclick="switchTab('daily')" id="nav-daily" class="nav-btn px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition">오늘 타임테이블</button>
+        <button onclick="switchTab('courses')" id="nav-courses" class="nav-btn px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition">강의 관리</button>
+        <button onclick="switchTab('books')" id="nav-books" class="nav-btn px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition">교재 · 데일리 루틴</button>
+        <button onclick="switchTab('stats')" id="nav-stats" class="nav-btn px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition">월별 통계 · 설정</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main id="app-main" class="flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-5 py-4 sm:py-5"></main>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-5 py-3 rounded-2xl bg-navy-800 text-white text-sm font-semibold shadow-xl border border-pinkw-400/50"></div>
+
+  <!-- Modal -->
+  <div id="modal-root" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl border border-line w-full max-w-lg max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-line flex items-center justify-between bg-pinkw-50/50">
+        <h3 id="modal-title" class="font-bold text-navy-700 text-base"></h3>
+        <button onclick="closeModal()" class="w-8 h-8 rounded-full hover:bg-pinkw-100 text-gray-500 flex items-center justify-center text-xl font-bold">&times;</button>
+      </div>
+      <div id="modal-body" class="p-5 overflow-y-auto flex-1"></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CONSTANTS & DEFAULT DATA
+    // =========================================================================
+    const STORAGE_KEY = 'winter_study_planner_v2_separated';
+    const TODAY_DEFAULT = '2026-12-30';
+    const DAY_NAMES = ['일', '월', '화', '수', '목', '금', '토'];
+    const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
+
+    const DEFAULT_SUBJECTS = [
+      { id: 'daesu', name: '대수', color: '#4A77D4', dailyGoalMin: 150 },
+      { id: 'giha', name: '기하', color: '#7C6EE6', dailyGoalMin: 90 },
+      { id: 'mijeok', name: '미적분', color: '#38A3B8', dailyGoalMin: 120 },
+      { id: 'phys', name: '물리학', color: '#3AA77D', dailyGoalMin: 150 },
+      { id: 'chem', name: '화학', color: '#2E9689', dailyGoalMin: 120 },
+      { id: 'bio', name: '생명과학', color: '#E0A538', dailyGoalMin: 150 },
+      { id: 'earth', name: '지구과학', color: '#E8824B', dailyGoalMin: 150 },
+      { id: 'kor', name: '국어', color: '#FB7185', dailyGoalMin: 90 },
+      { id: 'eng', name: '영어', color: '#A86BD4', dailyGoalMin: 150 }
+    ];
+
+    const DEFAULT_FIXED = [
+      { id: 'fix_church', title: '교회', days: [0], start: '09:00', end: '14:30', subjectId: '', active: true },
+      { id: 'fix_math', title: '수학 학원 (미적분)', days: [1, 3, 5], start: '15:50', end: '17:20', subjectId: 'mijeok', active: true },
+      { id: 'fix_eng', title: '영어 학원', days: [2, 4], start: '21:00', end: '22:30', subjectId: 'eng', active: true }
+    ];
+
+    const mkLec = (id, num, title, dur, page, tag, done = false, progress = '') => ({
+      id, num, title, dur, page, tag, done, progress, scheduledDate: '', pinned: false
+    });
+
+    // ONLY 4 ACTUAL ONLINE LECTURE COURSES (NO 국어, NO 영어!)
+    function buildDefaultCourses() {
+      // 1. 기하 시발점 (총 61강)
+      const gihaData = [
+        [1,'Theme 1. 포물선 ①','1:11:23','p6~','concept'],
+        [2,'Theme 1. 포물선 ②','1:14:10','p13~','concept'],
+        [3,'Theme 2. 타원 ①','1:09:33','p19~','concept'],
+        [4,'Theme 2. 타원 ②','58:43','p27~','concept'],
+        [5,'Theme 3. 쌍곡선 ①','59:20','p33~','concept'],
+        [6,'Theme 3. 쌍곡선 ②','30:30','p43~','concept'],
+        [7,'Step 1. Theme 1~3','1:35:40','p46~','step'],
+        [8,'Theme 4. 이차곡선의 접선 ①','1:13:45','p54~','concept'],
+        [9,'Theme 4. 이차곡선의 접선 ②','42:42','p61~','concept'],
+        [10,'Theme 5. 기울기가 주어진 접선의 방정식의 활용 ①','1:09:55','p68~','concept'],
+        [11,'Theme 5. 기울기가 주어진 접선의 방정식의 활용 ②','23:55','p77~','concept'],
+        [12,'Step 1. Theme 4~5','37:25','p80~','step'],
+        [13,'Step 2. Theme 1~5','1:05:49','p86~','step'],
+        [14,'Theme 6. 벡터의 뜻','33:24','p96~','concept'],
+        [15,'Theme 7. 벡터의 덧셈과 뺄셈','53:51','p99~','concept'],
+        [16,'Theme 8. 벡터의 실수배와 평행 ①','46:10','p104~','concept'],
+        [17,'Theme 8. 벡터의 실수배와 평행 ②','46:37','p110~','concept'],
+        [18,'Step 1. Theme 6~8','26:01','p114~','step'],
+        [19,'Theme 9. 위치벡터 ①','1:20:20','p118~','concept'],
+        [20,'Theme 9. 위치벡터 ②','46:48','p127~','concept'],
+        [21,'Theme 10. 벡터의 일차 결합이 나타내는 도형','54:20','p131~','concept'],
+        [22,'Step 1. Theme 9, 10','30:00','p136~','step'],
+        [23,'Theme 11. 평면벡터의 성분','51:21','p139~','concept'],
+        [24,'Theme 12. 평면벡터의 내적 ①','47:11','p146~','concept'],
+        [25,'Theme 12. 평면벡터의 내적 ②','37:12','p152~','concept'],
+        [26,'Theme 12. 평면벡터의 내적 ③','54:35','p157~','concept'],
+        [27,'Theme 13. 두 평면벡터가 이루는 각의 크기','40:37','p161~','concept'],
+        [28,'Step 1. Theme 11~13','29:44','p168~','step'],
+        [29,'Theme 14. 직선의 방정식 ①','57:29','p172~','concept'],
+        [30,'Theme 14. 직선의 방정식 ②','26:56','p178~','concept'],
+        [31,'Theme 15. 원의 방정식','41:23','p181~','concept'],
+        [32,'Step 1. Theme 14~15','18:49','p186~','step'],
+        [33,'Step 2. Theme 6~15','1:04:56','p189~','step'],
+        [34,'Theme 16. 평면의 결정 조건 ①','46:47','p200~','concept'],
+        [35,'Theme 16. 평면의 결정 조건 ②','32:08','p203~','concept'],
+        [36,'Theme 17. 직선, 평면의 위치 관계','47:14','p206~','concept'],
+        [37,'Theme 18. 직선, 평면이 이루는 각 ①','1:07:51','p211~','concept'],
+        [38,'Theme 18. 직선, 평면이 이루는 각 ②','22:44','p217~','concept'],
+        [39,'Step 1. Theme 16~18','1:10:26','p220~','step'],
+        [40,'Theme 19. 삼수선의 정리 ①','1:05:39','p226~','concept'],
+        [41,'Theme 19. 삼수선의 정리 ②','45:13','p233~','concept'],
+        [42,'Theme 20. 정사면체와 정팔면체','1:08:26','p239~','concept'],
+        [43,'Theme 21. 정사영 ①','1:16:40','p245~','concept'],
+        [44,'Theme 21. 정사영 ②','33:12','p254~','concept'],
+        [45,'Step 1. Theme 19~21','1:29:14','p258~','step'],
+        [46,'Theme 22. 공간좌표','1:02:26','p265~','concept'],
+        [47,'Theme 23. 선분의 내분점과 외분점','53:59','p276~','concept'],
+        [48,'Theme 24. 구의 방정식 ①','53:41','p285~','concept'],
+        [49,'Theme 24. 구의 방정식 ②','1:19:56','p292~','concept'],
+        [50,'Step 1. Theme 22~24','44:24','p299~','step'],
+        [51,'Step 2. Theme 16~24 ①','50:25','p304~','step'],
+        [52,'Step 2. Theme 16~24 ②','28:11','p311~','step'],
+        [53,'[보충] Theme 12. 공간벡터와 공간벡터의 성분','36:00','p112~','extra'],
+        [54,'[보충] Theme 13. 공간벡터의 내적과 정사영의 이용','50:00','p121~','extra'],
+        [55,'[보충] Step 1 - Theme 12, 13','29:00','p128~','step_extra'],
+        [56,'[보충] Theme 14. 공간에서의 직선의 방정식','54:00','p134~','extra'],
+        [57,'[보충] Theme 15. 평면의 방정식 ①','47:00','p144~','extra'],
+        [58,'[보충] Theme 15. 평면의 방정식 ②','1:11:00','p152~','extra'],
+        [59,'[보충] Theme 16. 벡터를 이용한 구의 방정식','22:00','p162~','extra'],
+        [60,'[보충] Step 1 - Theme 14, 15, 16','23:00','p166~','step_extra'],
+        [61,'[보충] Step 2 - Theme 12, 13, 14, 15, 16','34:00','p170~','step_extra']
+      ];
+
+      // 2. 대수 시발점 (3~69강)
+      const daesuData = [
+        [3,'Theme 1. 거듭제곱근의 뜻과 성질 ①','1:25:45','p6~','pre'],
+        [4,'Theme 1. 거듭제곱근의 뜻과 성질 ②','35:08','p11~','pre'],
+        [5,'Theme 2. 지수의 확장과 지수법칙 ①','1:30:01','p14~','pre'],
+        [6,'Theme 2. 지수의 확장과 지수법칙 ②','53:56','p21~','pre'],
+        [7,'Theme 3. 로그의 뜻과 성질 ①','1:03:14','p25~','pre'],
+        [8,'Theme 3. 로그의 뜻과 성질 ②','1:02:49','p30~','pre'],
+        [9,'Theme 4. 상용로그','57:22','p36~','pre'],
+        [10,'STEP UP - Theme 1~4','52:38','p41~','step'],
+        [11,'Theme 5. 지수함수의 뜻과 그래프 ①','1:24:55','p47~','concept'],
+        [12,'Theme 5. 지수함수의 뜻과 그래프 ②','1:12:02','p53~','concept'],
+        [13,'Theme 6. 로그함수의 뜻과 그래프 ①','1:06:42','p59~','concept'],
+        [14,'Theme 6. 로그함수의 뜻과 그래프 ②','1:24:08','p64~','concept'],
+        [15,'Theme 7. 지수함수와 로그함수의 최대와 최소 ①','1:05:36','p72~','concept'],
+        [16,'Theme 7. 지수함수와 로그함수의 최대와 최소 ②','22:47','p76~','concept'],
+        [17,'STEP UP - Theme 5~7','38:12','p78~','step'],
+        [18,'Theme 8. 지수방정식과 지수부등식','1:06:46','p82~','concept'],
+        [19,'Theme 9. 로그방정식과 로그부등식','1:06:20','p90~','concept'],
+        [20,'STEP UP - Theme 8~9','33:13','p98~','step'],
+        [21,'Theme 10. 지수함수와 로그함수의 역함수 관계 ①','39:38','p102~','concept'],
+        [22,'Theme 10. 지수함수와 로그함수의 역함수 관계 ②','40:00','p107~','concept'],
+        [23,'Theme 11. 그래프 해석 ①','1:07:31','p111~','concept'],
+        [24,'Theme 11. 그래프 해석 ②','1:17:43','p117~','concept'],
+        [25,'STEP UP - Theme 10~11','44:25','p124~','step'],
+        [26,'Theme 12. 일반각','1:12:20','p130~','concept'],
+        [27,'Theme 13. 호도법과 부채꼴','1:01:09','p135~','concept'],
+        [28,'Theme 14. 삼각함수의 뜻 ①','52:17','p140~','concept'],
+        [29,'Theme 14. 삼각함수의 뜻 ②','1:09:53','p146~','concept'],
+        [30,'Theme 15. 삼각함수의 각의 변환 ①','1:22:58','p153~','concept'],
+        [31,'Theme 15. 삼각함수의 각의 변환 ②','44:25','p159~','concept'],
+        [32,'STEP UP - Theme 12~15','1:12:38','p164~','step'],
+        [33,'Theme 16. 삼각함수의 그래프 ①','55:09','p170~','concept'],
+        [34,'Theme 16. 삼각함수의 그래프 ②','46:18','p173~','concept'],
+        [35,'Theme 16. 삼각함수의 그래프 ③','1:30:34','p175~','concept'],
+        [36,'Theme 16. 삼각함수의 그래프 ④','35:33','p182~','concept'],
+        [37,'Theme 17. 삼각함수의 그래프의 평행이동 ①','1:09:21','p186~','concept'],
+        [38,'Theme 17. 삼각함수의 그래프의 평행이동 ②','30:26','p191~','concept'],
+        [39,'Theme 18. 삼각함수의 최대와 최소','55:38','p193~','concept'],
+        [40,'Theme 19. 삼각방정식과 삼각부등식 ①','1:22:35','p197~','concept'],
+        [41,'Theme 19. 삼각방정식과 삼각부등식 ②','1:03:48','p202~','concept'],
+        [42,'Theme 19. 삼각방정식과 삼각부등식 ③','1:04:34','p206~','concept'],
+        [43,'STEP UP - Theme 16~19','49:07','p211~','step'],
+        [44,'Theme 20. 사인법칙','1:11:41','p216~','concept'],
+        [45,'Theme 21. 코사인법칙','55:30','p223~','concept'],
+        [46,'Theme 22. 삼각형의 넓이','41:05','p230~','concept'],
+        [47,'STEP UP - Theme 20~22','34:24','p237~','step'],
+        [48,'Theme 23. 등차수열은 간격에 주목한다 ①','56:04','p242~','concept'],
+        [49,'Theme 23. 등차수열은 간격에 주목한다 ②','58:13','p245~','concept'],
+        [50,'Theme 24. 등차수열은 직선이다','1:20:01','p251~','concept'],
+        [51,'Theme 25. 등차수열의 합과 대칭성 ①','44:51','p256~','concept'],
+        [52,'Theme 25. 등차수열의 합과 대칭성 ②','1:01:14','p260~','concept'],
+        [53,'Theme 26. 수열의 합과 일반항 사이의 관계','37:41','p266~','concept'],
+        [54,'Theme 27. 등차수열의 합은 원점을 지나는 이차함수다 ①','30:24','p269~','concept'],
+        [55,'Theme 27. 등차수열의 합은 원점을 지나는 이차함수다 ②','1:05:22','p272~','concept'],
+        [56,'STEP UP - Theme 23~27','53:24','p276~','step'],
+        [57,'Theme 28. 등비수열 역시 간격에 주목한다','1:09:06','p280~','concept'],
+        [58,'Theme 29. 등비수열의 곱의 대칭성','1:05:19','p288~','concept'],
+        [59,'Theme 30. 등비수열의 합','33:16','p296~','concept'],
+        [60,'Theme 31. 등비수열의 활용','52:22','p300~','concept'],
+        [61,'STEP UP - Theme 28~31','34:39','p304~','step'],
+        [62,'Theme 32. 합의 기호 시그마','1:03:26','p308~','concept'],
+        [63,'Theme 33. 여러 가지 수열의 합 ①','47:10','p314~','concept'],
+        [64,'Theme 33. 여러 가지 수열의 합 ②','54:53','p319~','concept'],
+        [65,'STEP UP - Theme 32~33','51:41','p323~','step'],
+        [66,'Theme 34. 수열의 귀납적 정의 ①','1:16:33','p326~','concept'],
+        [67,'Theme 34. 수열의 귀납적 정의 ②','28:54','p333~','concept'],
+        [68,'Theme 35. 수학적 귀납법','36:22','p338~','concept'],
+        [69,'STEP UP - Theme 34~35','51:34','p343~','step']
+      ];
+
+      // 3. 물리학 완자 (OT + 1~79강, 총 80강)
+      const physData = [
+        [0,'OT','13:22','','concept',false,'수강중 81%'],
+        [1,'1강. 평형과 안정성 ① 개념 설명&개념 확인 문제','39:26','p.10~p.12','concept',true,'완료 100%'],
+        [2,'2강. 평형과 안정성 ② 개념 설명&비법 특강&개념 확인 문제','49:45','p.13~p.18','concept',false,'수강중 70%'],
+        [3,'3강. 평형과 안정성 ③ 대표 자료 분석&내신 만점 문제 01~06번','28:09','p.19~p.22','problem',false,''],
+        [4,'4강. 평형과 안정성 ④ 내신 만점 문제 07~17번&실력 UP 문제','1:06:11','p.22~p.25','problem',false,'수강중 44%'],
+        [5,'5강. 가속도의 법칙 ① 개념 설명&개념 확인 문제','52:12','p.26~p.27','concept',false,'수강중 90%'],
+        [6,'6강. 가속도의 법칙 ② 개념 설명&비법 특강&개념 확인 문제','42:16','p.28~p.32','concept',false,'수강중 74%'],
+        [7,'7강. 가속도의 법칙 ③ 대표 자료 분석&내신 만점 문제 1~10번','28:22','p.33~p.36','problem',false,''],
+        [8,'8강. 가속도의 법칙 ④ 내신 만점 문제 11~19번&실력 UP 문제','1:03:11','p.37~p.39','problem',false,''],
+        [9,'9강. 등가속도 운동 ① 개념 설명','48:39','p.40~p.41','concept',false,''],
+        [10,'10강. 등가속도 운동 ② 개념 설명&비법 특강&대표 자료 분석','55:31','p.41~p.46','concept',false,''],
+        [11,'11강. 등가속도 운동 ③ 내신 만점 문제 1~15번','45:35','p.47~p.50','problem',false,''],
+        [12,'12강. 등가속도 운동 ④ 내신 만점 문제 16~25번&실력 UP 문제','1:06:44','p.50~p.53','problem',false,''],
+        [13,'13강. 작용 반작용과 운동량 보존 ① 개념 설명&개념 확인 문제','23:02','p.54~p.55','concept',false,''],
+        [14,'14강. 작용 반작용과 운동량 보존 ② 개념 설명','35:39','p.56','concept',false,''],
+        [15,'15강. 작용 반작용과 운동량 보존 ③ 개념 설명&개념 확인 문제&대표 자료 분석','48:29','p.57~p.61','concept',false,''],
+        [16,'16강. 작용 반작용과 운동량 보존 ④ 내신 만점 문제 1~13번','40:31','p.62~p.64','problem',false,''],
+        [17,'17강. 작용 반작용과 운동량 보존 ⑤ 내신 만점 문제 14~22번&실력 UP 문제','36:14','p.65~p.67','problem',false,''],
+        [18,'18강. I-1 힘과 운동 중단원 마무리 문제 1~9번','36:05','p.70~p.71','unit',false,''],
+        [19,'19강. I-1 힘과 운동 중단원 마무리 문제 10~18번','38:21','p.72~p.73','unit',false,''],
+        [20,'20강. I-1 힘과 운동 중단원 고난도 문제','48:23','p.74~p.75','unit',false,''],
+        [21,'21강. 역학적 에너지 보존 ① 개념 설명','53:42','p.78~p.80','concept',false,''],
+        [22,'22강. 역학적 에너지 보존 ② 개념 설명&개념 확인 문제','32:50','p.80~p.81','concept',false,''],
+        [23,'23강. 역학적 에너지 보존 ③ 비법 특강&대표 자료 분석','32:51','p.82~p.85','concept',false,''],
+        [24,'24강. 역학적 에너지 보존 ④ 내신 만점 문제 01~12번','32:38','p.86~p.88','problem',false,''],
+        [25,'25강. 역학적 에너지 보존 ⑤ 내신 만점 문제 13번~실력 UP 문제','46:35','p.88~p.91','problem',false,''],
+        [26,'26강. 열과 에너지 ① 개념 설명&개념 확인 문제&대표 자료 분석','49:47','p.92~p.96','concept',false,''],
+        [27,'27강. 열과 에너지 ② 내신 만점 문제 1~12번','24:59','p.97~p.99','problem',false,''],
+        [28,'28강. 열과 에너지 ③ 내신 만점 문제 13~17번&실력 UP 문제','25:04','p.100~p.101','problem',false,''],
+        [29,'29강. 열효율 ① 개념 설명','38:53','p.102~p.103','concept',false,''],
+        [30,'30강. 열효율 ② 개념 설명&개념 확인 문제&대표 자료 분석','19:26','p.104~p.106','concept',false,''],
+        [31,'31강. 열효율 ③ 내신 만점 문제&실력 UP 문제','35:58','p.107~p.111','problem',false,''],
+        [32,'32강. I-2 에너지와 열 중단원 마무리 문제 1~7번','42:27','p.114~p.115','unit',false,''],
+        [33,'33강. I-2 에너지와 열 중단원 마무리 문제 8~16번','20:29','p.115~p.117','unit',false,''],
+        [34,'34강. I-2 에너지와 열 중단원 고난도 문제','35:39','p.118~p.119','unit',false,''],
+        [35,'35강. 전기장과 전위차 ① 개념 설명','35:55','p.122~p.123','concept',false,''],
+        [36,'36강. 전기장과 전위차 ② 개념 설명&개념 확인 문제&대표 자료 분석','40:46','p.123~p.126','concept',false,''],
+        [37,'37강. 전기장과 전위차 ③ 내신 만점 문제&실력 UP 문제','1:07:27','p.127~p.131','problem',false,''],
+        [38,'38강. 저항의 연결과 소비전력 ① 개념 설명','42:20','p.132','concept',false,''],
+        [39,'39강. 저항의 연결과 소비전력 ② 개념 설명&개념 확인 문제','53:15','p.133~p.135','concept',false,''],
+        [40,'40강. 저항의 연결과 소비전력 ③ 비법 특강&대표 자료 분석','41:20','p.136~p.138','concept',false,''],
+        [41,'41강. 저항의 연결과 소비전력 ④ 내신 만점 문제 1~13번','44:31','p.139~p.141','problem',false,''],
+        [42,'42강. 저항의 연결과 소비전력 ⑤ 내신 만점 문제 14~18번&실력 UP 문제','42:58','p.142~p.143','problem',false,''],
+        [43,'43강. 축전기 ① 개념 설명&개념 확인 문제&대표 자료 분석','48:46','p.144~p.148','concept',false,''],
+        [44,'44강. 축전기 ② 내신 만점 문제&실력 UP 문제','40:55','p.149~p.153','problem',false,''],
+        [45,'45강. II-01. 전기 중단원 마무리 문제 1~10번&심화 보충(4번)','41:55','p.156~p.158','unit',false,''],
+        [46,'46강. II-01. 전기 중단원 마무리 문제 11~18번&중단원 고난도 문제','47:34','p.158~p.161','unit',false,''],
+        [47,'47강. 물질의 자성 ① 개념 설명','42:13','p.164~p.165','concept',false,''],
+        [48,'48강. 물질의 자성 ② 개념 설명&개념 확인 문제&대표 자료 분석','18:51','p.166~p.168','concept',false,''],
+        [49,'49강. 물질의 자성 ③ 내신 만점 문제&실력 UP 문제','34:05','p.169~p.173','problem',false,''],
+        [50,'50강. 전류의 자기작용 ① 개념 설명','32:33','p.174~p.175','concept',false,''],
+        [51,'51강. 전류의 자기작용 ② 개념 설명&비법 특강&대표 자료 분석','51:01','p.175~p.180','concept',false,''],
+        [52,'52강. 전류의 자기작용 ③ 내신 만점 문제&실력 UP 문제','58:24','p.181~p.185','problem',false,''],
+        [53,'53강. 전자기 유도 ① 개념 설명','29:15','p.186~p.187','concept',false,''],
+        [54,'54강. 전자기 유도 ② 개념 설명&개념 확인 문제&대표 자료 분석','28:12','p.188~p.190','concept',false,''],
+        [55,'55강. 전자기 유도 ③ 내신 만점 문제&실력 UP 문제','48:08','p.191~p.195','problem',false,''],
+        [56,'56강. II-02. 자기 중단원 마무리 문제&중단원 고난도 문제','59:12','p.198~p.203','unit',false,''],
+        [57,'57강. 빛의 중첩과 간섭 ① 개념 설명','55:56','p.206~p.207','concept',false,''],
+        [58,'58강. 빛의 중첩과 간섭 ② 개념 설명&개념 확인 문제&대표 자료 분석','18:21','p.208~p.210','concept',false,''],
+        [59,'59강. 빛의 중첩과 간섭 ③ 내신 만점 문제&실력 UP 문제','42:49','p.211~p.215','problem',false,''],
+        [60,'60강. 빛의 굴절 ① 개념 설명','29:06','p.216','concept',false,''],
+        [61,'61강. 빛의 굴절 ② 개념 설명&개념 확인 문제&비법 특강&대표 자료 분석','47:45','p.216~p.222','concept',false,''],
+        [62,'62강. 빛의 굴절 ③ 내신 만점 문제&실력 UP 문제','40:56','p.223~p.227','problem',false,''],
+        [63,'63강. 빛의 이중성 ① 개념 설명&개념 확인 문제&대표 자료 분석','52:29','p.228~p.232','concept',false,''],
+        [64,'64강. 빛의 이중성 ② 내신 만점 문제&실력 UP 문제','51:20','p.233~p.237','problem',false,''],
+        [65,'65강. 물질의 이중성 ① 개념 설명','37:30','p.238~p.239','concept',false,''],
+        [66,'66강. 물질의 이중성 ② 개념 설명&개념 확인 문제&대표 자료 분석','20:47','p.239~p.242','concept',false,''],
+        [67,'67강. 물질의 이중성 ③ 내신 만점 문제&실력 UP 문제','31:39','p.243~p.247','problem',false,''],
+        [68,'68강. III-01. 빛의 이해 중단원 마무리 문제 1~12번','39:22','p.250~p.252','unit',false,''],
+        [69,'69강. III-01. 빛의 이해 중단원 마무리 문제 13~18번&중단원 고난도 문제','45:05','p.253~p.255','unit',false,''],
+        [70,'70강. 에너지 준위 ① 개념 설명&개념 확인 문제&대표 자료 분석','1:03:44','p.258~p.263','concept',false,''],
+        [71,'71강. 에너지 준위 ② 내신 만점 문제&실력 UP 문제','34:28','p.264~p.267','problem',false,''],
+        [72,'72강. 에너지띠와 반도체 ① 개념 설명&개념 확인 문제','31:53','p.268~p.270','concept',false,''],
+        [73,'73강. 에너지띠와 반도체 ② 개념 설명','41:20','p.271~p.272','concept',false,''],
+        [74,'74강. 에너지띠와 반도체 ③ 개념 설명&개념 확인 문제&비법 특강&대표 자료 분석','45:57','p.272~p.276','concept',false,''],
+        [75,'75강. 에너지띠와 반도체 ④ 내신 만점 문제&실력 UP 문제','44:55','p.277~p.281','problem',false,''],
+        [76,'76강. 특수상대성 이론 ① 개념 설명','55:37','p.282~p.285','concept',false,''],
+        [77,'77강. 특수상대성 이론 ② 개념 확인 문제&대표 자료 분석','37:03','p.283~p.290','concept',false,''],
+        [78,'78강. 특수상대성 이론 ③ 내신 만점 문제&실력 UP 문제','51:20','p.291~p.295','problem',false,''],
+        [79,'79강. III-02. 물질의 이해 중단원 마무리 문제&중단원 고난도 문제','54:34','p.298~p.303','unit',false,'']
+      ];
+
+      // 4. 화학 완자 (총 55강, 전부 0%)
+      const chemData = [
+        [1,'[I-1-01] 화학과 우리 생활 (STEP1-개념)','48:40','','concept'],
+        [2,'[I-1-01] 화학과 우리 생활 (STEP2-문제)','14:45','','problem'],
+        [3,'[I-1] 화학과 우리 생활 (STEP3-중단원 마무리)','19:03','','unit'],
+        [4,'[I-2-01] 몰 (STEP1-개념) ①','44:17','','concept'],
+        [5,'[I-2-01] 몰 (STEP1-개념) ②','57:39','','concept'],
+        [6,'[I-2-01] 몰 (STEP2-문제) 내신만점문제','46:28','','problem'],
+        [7,'[I-2-01] 몰 (STEP2-문제) 실력UP문제','37:44','','problem'],
+        [8,'[I-2-02] 화학반응식 (STEP1-개념) ①','56:18','','concept'],
+        [9,'[I-2-02] 화학반응식 (STEP1-개념) ②','55:41','','concept'],
+        [10,'[I-2-02] 화학반응식 (STEP1-문제) 내신만점문제','41:03','','problem'],
+        [11,'[I-2-02] 화학반응식 (STEP2-문제) 실력UP문제','32:58','','problem'],
+        [12,'[I-2] 몰과 화학반응식 (STEP3-중단원 마무리) ①','41:33','','unit'],
+        [13,'[I-2] 몰과 화학반응식 (STEP4-중단원 마무리) ②','46:16','','unit'],
+        [14,'[I-2] 몰과 화학반응식 (STEP5-중단원 마무리) ③','42:12','','unit'],
+        [15,'[II-1-01] 화학 결합의 전기적 성질 (STEP1-개념, STEP2-문제)','55:19','','concept'],
+        [16,'[II-1-02] 결합의 극성 (STEP1-개념)','54:58','','concept'],
+        [17,'[II-1-02] 결합의 극성 (STEP2-문제)','37:28','','problem'],
+        [18,'[II-1] 화학 결합과 결합의 극성 (STEP3-중단원 마무리)','53:33','','unit'],
+        [19,'[II-2-01] 분자의 구조 (STEP1-개념) ①','37:41','','concept'],
+        [20,'[II-2-01] 분자의 구조 (STEP1-개념) ②','40:54','','concept'],
+        [21,'[II-2-01] 분자의 구조 (STEP1-문제)','37:15','','problem'],
+        [22,'[II-2-02] 분자의 극성과 물질의 성질 (STEP1-개념) ①','46:16','','concept'],
+        [23,'[II-2-02] 분자의 극성과 물질의 성질 (STEP1-개념) ②','40:38','','concept'],
+        [24,'[II-2-02] 분자의 극성과 물질의 성질 (STEP2-문제)','39:59','','problem'],
+        [25,'[II-2] 분자의 구조와 물질의 성질 (STEP3-중단원 마무리)','1:03:27','','unit'],
+        [26,'[III-1-01] 화학 평형 (STEP1-개념) ①','42:19','','concept'],
+        [27,'[III-1-01] 화학 평형 (STEP1-개념) ②','42:05','','concept'],
+        [28,'[III-1-01] 화학 평형 (STEP2-문제)','39:46','','problem'],
+        [29,'[III-1-02] 평형 상수와 반응의 진행 방향 (STEP1-개념) ①','41:38','','concept'],
+        [30,'[III-1-02] 평형 상수와 반응의 진행 방향 (STEP1-개념) ②','43:35','','concept'],
+        [31,'[III-1-02] 평형 상수와 반응의 진행 방향 (STEP2-문제)','56:15','','problem'],
+        [32,'[III-1] 화학 평형 (STEP3-중단원 마무리) ①','42:50','','unit'],
+        [33,'[III-1] 화학 평형 (STEP3-중단원 마무리) ②','36:52','','unit'],
+        [34,'[III-2-01] 화학 평형 이동 (STEP1-개념) ①','51:47','','concept'],
+        [35,'[III-2-01] 화학 평형 이동 (STEP1-개념) ②','39:12','','concept'],
+        [36,'[III-2-01] 화학 평형 이동 (STEP1-개념) ③','32:39','','concept'],
+        [37,'[III-2-01] 화학 평형 이동 (STEP2-문제)','51:56','','problem'],
+        [38,'[III-2] 화학 평형 이동 (STEP3-중단원 마무리) ①','36:35','','unit'],
+        [39,'[III-2] 화학 평형 이동 (STEP3-중단원 마무리) ②','38:25','','unit'],
+        [40,'[IV-1-01] 몰 농도 (STEP1-개념) ①','35:28','','concept'],
+        [41,'[IV-1-01] 몰 농도 (STEP1-개념) ②','36:28','','concept'],
+        [42,'[IV-1-01] 몰 농도 (STEP2-문제)','47:08','','problem'],
+        [43,'[IV-1-02] 물의 자동 이온화와 pH (STEP1-개념)','42:52','','concept'],
+        [44,'[IV-1-02] 물의 자동 이온화와 pH (STEP2-문제)','37:51','','problem'],
+        [45,'[IV-1] 물의 자동 이온화와 pH (STEP3-중단원 마무리) ①','1:01:37','','unit'],
+        [46,'[IV-1] 물의 자동 이온화와 pH (STEP3-중단원 마무리) ②','29:31','','unit'],
+        [47,'[IV-2-01] 중화 반응 (STEP1-개념) ①','57:10','','concept'],
+        [48,'[IV-2-01] 중화 반응 (STEP1-개념) ②','56:32','','concept'],
+        [49,'[IV-2-01] 중화 반응 (STEP1-문제) ①','33:51','','problem'],
+        [50,'[IV-2-01] 중화 반응 (STEP2-문제) ②','30:50','','problem'],
+        [51,'[IV-2-02] 중화 적정 (STEP1-개념)','38:21','','concept'],
+        [52,'[IV-2-02] 중화 적정 (STEP2-문제) ①','25:41','','problem'],
+        [53,'[IV-2-02] 중화 적정 (STEP2-문제) ②','14:26','','problem'],
+        [54,'[IV-2] 중화 반응 (STEP3-중단원 마무리) ①','1:09:21','','unit'],
+        [55,'[IV-2] 중화 반응 (STEP3-중단원 마무리) ②','54:42','','unit']
+      ];
+
+      return [
+        {
+          id: 'c_daesu', subjectId: 'daesu', title: '대수 시발점',
+          deadline: '2027-01-31', studyDays: [1, 2, 4, 5, 6],
+          filters: { concept: true, pre: false, step: false },
+          filterLabels: { concept: '핵심 개념 (11~68강)', pre: '1~10강 (앞부분)', step: 'STEP UP' },
+          items: daesuData.map(r => mkLec(`ds_${r[0]}`, r[0], `${r[0]}강. ${r[1]}`, r[2], r[3], r[4]))
+        },
+        {
+          id: 'c_giha', subjectId: 'giha', title: '기하 시발점',
+          deadline: '2027-02-28', studyDays: [3, 6, 0],
+          filters: { concept: true, extra: true, step: false, step_extra: false },
+          filterLabels: { concept: '본편 개념 (39강)', extra: '[보충] 공간벡터', step: 'Step 1·2', step_extra: '[보충] Step' },
+          items: gihaData.map(r => mkLec(`gh_${r[0]}`, r[0], `${r[0]}강. ${r[1]}`, r[2], r[3], r[4]))
+        },
+        {
+          id: 'c_phys', subjectId: 'phys', title: '물리학 완자',
+          deadline: '2027-01-31', studyDays: [1, 2, 3, 4, 5, 6],
+          filters: { concept: true, problem: false, unit: false },
+          filterLabels: { concept: '개념/비법특강', problem: '내신만점/실력UP', unit: '중단원 마무리/고난도' },
+          items: physData.map(r => mkLec(`ph_${r[0]}`, r[0], r[1], r[2], r[3], r[4], r[5], r[6]))
+        },
+        {
+          id: 'c_chem', subjectId: 'chem', title: '화학 완자',
+          deadline: '2027-01-31', studyDays: [1, 2, 3, 4, 5, 6],
+          filters: { concept: true, problem: false, unit: false },
+          filterLabels: { concept: 'STEP1-개념 (24강)', problem: '문제 (17강)', unit: '중단원 마무리 (14강)' },
+          items: chemData.map(r => mkLec(`ch_${r[0]}`, r[0], `${r[0]}강. ${r[1]}`, r[2], r[3], r[4]))
+        }
+      ];
+    }
+
+    // TEXTBOOK & DAILY ROUTINE DATA (국어 · 영어 · 문제집 자습 — 강의와 완전 분리)
+    const KOR_GENRE_GROUPS = [
+      { id: 'g0', name: '1부 독해 원리 (1~6)', prefix: '원리', start: 1, end: 6 },
+      { id: 'g1', name: 'Ⅰ 고대가요 (01~04)', prefix: '', start: 1, end: 4 },
+      { id: 'g2', name: 'Ⅱ 향가 (05~09)', prefix: '', start: 5, end: 9 },
+      { id: 'g3', name: 'Ⅲ 고려가요·경기체가 (10~16)', prefix: '', start: 10, end: 16 },
+      { id: 'g4', name: 'Ⅳ 악장·언해 (17~20)', prefix: '', start: 17, end: 20 },
+      { id: 'g5', name: 'Ⅴ 한시 (21~32)', prefix: '', start: 21, end: 32 },
+      { id: 'g6', name: 'Ⅵ 시조 (33~67)', prefix: '', start: 33, end: 67 },
+      { id: 'g7', name: 'Ⅶ 가사 (68~75)', prefix: '', start: 68, end: 75 },
+      { id: 'g8', name: 'Ⅷ 개화가사 (76~77)', prefix: '', start: 76, end: 77 },
+      { id: 'g9', name: 'Ⅸ 민요 (78~82)', prefix: '', start: 78, end: 82 }
+    ];
+
+    function buildDefaultBookRoutine() {
+      return {
+        maesambiCount: 0,
+        korPrinciples: {}, // { '1': true ... '6': false }
+        korWorks: {},      // { '1': true ... '82': false }
+        wordRoundTab: 1,   // 1, 2, 3
+        wordmaster: { 1: {}, 2: {}, 3: {} }, // { 1: { '1': true }, ... }
+        engHomework: [
+          { id: 'eh_1', text: '영어 학원 독해/구문 숙제 복습', done: false },
+          { id: 'eh_2', text: '단어 오답노트 정리', done: false }
+        ],
+        workbooks: [
+          { id: 'wb_1', subjectId: 'daesu', title: '대수 쎈 B단계 (대표·중상 선별)', current: 0, total: 10, unit: '단원' },
+          { id: 'wb_2', subjectId: 'daesu', title: '대수 자이스토리 기출 (2월 집중)', current: 0, total: 10, unit: '단원' },
+          { id: 'wb_3', subjectId: 'giha', title: '기하 쎈 B단계 1회독 (C단계 제외)', current: 0, total: 8, unit: '단원' },
+          { id: 'wb_4', subjectId: 'mijeok', title: '미적분 학원 숙제 & 누적 오답', current: 0, total: 24, unit: '회차' }
+        ]
+      };
+    }
+
+    // =========================================================================
+    // 2. STATE & LOCALSTORAGE PERSISTENCE
+    // =========================================================================
+    let state = {
+      activeTab: 'weekly',
+      selectedDate: TODAY_DEFAULT,
+      weekStart: '2026-12-28',
+      statsMonth: '2027-01',
+      activeCourseId: 'c_daesu',
+      bookSubTab: 'kor', // 'kor' | 'eng' | 'wb'
+      subjects: JSON.parse(JSON.stringify(DEFAULT_SUBJECTS)),
+      fixedSchedules: JSON.parse(JSON.stringify(DEFAULT_FIXED)),
+      courses: buildDefaultCourses(),
+      bookRoutine: buildDefaultBookRoutine(),
+      timeLogs: {},       // { '2026-12-30': [{ id, subjectId, start, end, memo }] }
+      customTasks: {},    // { '2026-12-30': [{ id, subjectId, title, done }] }
+      reflections: {},    // { '2026-12-30': { memo: '', mood: 3 } }
+      weeklyReviews: {}   // { '2026-12-28': '주간 회고 메모' }
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...state, ...parsed };
+          // Ensure no 국어/영어 slipped into courses
+          state.courses = (state.courses || []).filter(c => c.subjectId !== 'kor' && c.subjectId !== 'eng');
+          if (state.courses.length === 0) state.courses = buildDefaultCourses();
+          if (!state.bookRoutine) state.bookRoutine = buildDefaultBookRoutine();
+        } else {
+          autoDistributeAll(false);
+          saveState();
+        }
+      } catch (e) {
+        console.error('Load error:', e);
+        autoDistributeAll(false);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        const el = document.getElementById('header-sync-status');
+        if (el) {
+          const now = new Date();
+          const hh = String(now.getHours()).padStart(2, '0');
+          const mm = String(now.getMinutes()).padStart(2, '0');
+          el.textContent = `자동 저장됨 (${hh}:${mm})`;
+        }
+      } catch (e) {
+        console.error('Save error:', e);
+      }
+    }
+
+    // =========================================================================
+    // 3. DATE & TIME HELPERS
+    // =========================================================================
+    function parseDate(str) {
+      const [y, m, d] = str.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+    function fmtDate(dt) {
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    }
+    function addDays(str, n) {
+      const dt = parseDate(str);
+      dt.setDate(dt.getDate() + n);
+      return fmtDate(dt);
+    }
+    function getMonday(str) {
+      const dt = parseDate(str);
+      const day = dt.getDay();
+      dt.setDate(dt.getDate() + (day === 0 ? -6 : 1 - day));
+      return fmtDate(dt);
+    }
+    function getNextSunday(str) {
+      const dt = parseDate(str);
+      const day = dt.getDay();
+      dt.setDate(dt.getDate() + (day === 0 ? 7 : 7 - day));
+      return fmtDate(dt);
+    }
+    function toMinutes(hhmm) {
+      const [h, m] = hhmm.split(':').map(Number);
+      return h * 60 + m;
+    }
+    function fmtMinutes(mins) {
+      if (!mins || mins <= 0) return '0분';
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      if (h === 0) return `${m}분`;
+      return m === 0 ? `${h}시간` : `${h}시간 ${m}분`;
+    }
+    function fmtMinutesShort(mins) {
+      if (!mins || mins <= 0) return '0m';
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      if (h === 0) return `${m}m`;
+      return m === 0 ? `${h}h` : `${h}h ${m}m`;
+    }
+    function getSubject(id) {
+      return state.subjects.find(s => s.id === id) || { id: 'etc', name: '기타', color: '#94A3B8', dailyGoalMin: 60 };
+    }
+    function getDayLogs(dateStr) { return state.timeLogs[dateStr] || []; }
+    function getDayMinutes(dateStr) {
+      return getDayLogs(dateStr).reduce((acc, l) => acc + Math.max(0, toMinutes(l.end) - toMinutes(l.start)), 0);
+    }
+    function getSubjectMinutesForDates(dates) {
+      const map = {};
+      state.subjects.forEach(s => map[s.id] = 0);
+      dates.forEach(d => {
+        getDayLogs(d).forEach(l => {
+          const mins = Math.max(0, toMinutes(l.end) - toMinutes(l.start));
+          map[l.subjectId] = (map[l.subjectId] || 0) + mins;
+        });
+      });
+      return map;
+    }
+
+    // =========================================================================
+    // 4. LECTURE AUTO-DISTRIBUTION & PACE FEEDBACK (ONLY 4 ONLINE COURSES)
+    // =========================================================================
+    function getActiveCourseItems(course) {
+      return course.items.filter(it => course.filters[it.tag] !== false);
+    }
+
+    function autoDistributeCourse(course, startFrom = '2027-01-01') {
+      const active = getActiveCourseItems(course);
+      const unpinnedTodo = active.filter(it => !it.done && !it.pinned);
+      course.items.forEach(it => {
+        if (!it.pinned && course.filters[it.tag] === false) it.scheduledDate = '';
+      });
+      if (unpinnedTodo.length === 0) return;
+
+      const startDt = parseDate(startFrom);
+      const endDt = parseDate(course.deadline);
+      const validDates = [];
+      let cur = new Date(startDt);
+      while (cur <= endDt) {
+        if (course.studyDays.includes(cur.getDay())) validDates.push(fmtDate(cur));
+        cur.setDate(cur.getDate() + 1);
+      }
+      if (validDates.length === 0) {
+        unpinnedTodo.forEach(it => it.scheduledDate = course.deadline);
+        return;
+      }
+      const total = unpinnedTodo.length;
+      const daysCount = validDates.length;
+      unpinnedTodo.forEach((it, idx) => {
+        const dayIdx = Math.min(daysCount - 1, Math.floor((idx * daysCount) / total));
+        it.scheduledDate = validDates[dayIdx];
+      });
+    }
+
+    function autoDistributeAll(notify = true) {
+      state.courses.forEach(c => autoDistributeCourse(c, '2027-01-01'));
+      saveState();
+      if (notify) {
+        showToast('마감일 기준으로 인강 진도를 자동 재배분했어요!');
+        render();
+      }
+    }
+
+    function getCoursePaceFeedback(course) {
+      const active = getActiveCourseItems(course);
+      const total = active.length;
+      const done = active.filter(it => it.done).length;
+      const remaining = total - done;
+      if (total === 0) return { status: 'neutral', text: '활성화된 강의가 없어요.' };
+      if (remaining === 0) return { status: 'good', text: '활성 강의를 모두 완강했어요! 정말 수고했어요.' };
+
+      const refDate = state.selectedDate > '2027-01-01' ? state.selectedDate : '2027-01-01';
+      const overdue = active.filter(it => !it.done && it.scheduledDate && it.scheduledDate < refDate).length;
+
+      let remDays = 0;
+      let cur = parseDate(refDate);
+      const end = parseDate(course.deadline);
+      while (cur <= end) {
+        if (course.studyDays.includes(cur.getDay())) remDays++;
+        cur.setDate(cur.getDate() + 1);
+      }
+      const perDay = remDays > 0 ? (remaining / remDays) : remaining;
+      if (overdue > 0) {
+        return {
+          status: 'warn',
+          text: `남은 강의 ${remaining}강 / 남은 학습일 ${remDays}일 → 하루 평균 ${perDay.toFixed(1)}강 페이스. 현재 ${overdue}강 밀려 있어요! 남은 학습일 중 ${Math.min(overdue, remDays)}일만 1강씩 더 들으면 ${course.deadline.slice(5)} 마감 복구 가능!`
+        };
+      }
+      return {
+        status: 'good',
+        text: `남은 강의 ${remaining}강 / 남은 학습일 ${remDays}일 → 하루 평균 ${perDay.toFixed(1)}강 페이스. 현재 밀린 강의 없이 순항 중이에요!`
+      };
+    }
+
+    function getTasksForDate(dateStr) {
+      const list = [];
+      state.courses.forEach(c => {
+        getActiveCourseItems(c).forEach(it => {
+          if (it.scheduledDate === dateStr) {
+            list.push({
+              type: 'course', courseId: c.id, itemId: it.id,
+              subjectId: c.subjectId, title: it.title, dur: it.dur,
+              page: it.page, done: it.done, progress: it.progress
+            });
+          }
+        });
+      });
+      (state.customTasks[dateStr] || []).forEach(ct => {
+        list.push({ type: 'custom', ...ct });
+      });
+      return list;
+    }
+
+    // =========================================================================
+    // 5. TOAST & MODAL (NO alert/confirm)
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+    function openModal(title, html) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = html;
+      document.getElementById('modal-root').classList.remove('hidden');
+    }
+    window.closeModal = () => document.getElementById('modal-root').classList.add('hidden');
+
+    // =========================================================================
+    // 6. GLOBAL ACTIONS
+    // =========================================================================
+    window.switchTab = (tab) => { state.activeTab = tab; render(); };
+    window.goToDaily = (dateStr) => {
+      state.selectedDate = dateStr || state.selectedDate;
+      state.weekStart = getMonday(state.selectedDate);
+      state.activeTab = 'daily';
+      render();
+    };
+    window.shiftWeek = (delta) => { state.weekStart = addDays(state.weekStart, delta); render(); };
+    window.goThisWeek = () => { state.weekStart = getMonday(TODAY_DEFAULT); render(); };
+    window.shiftDay = (delta) => {
+      state.selectedDate = addDays(state.selectedDate, delta);
+      state.weekStart = getMonday(state.selectedDate);
+      render();
+    };
+    window.onPickDate = (val) => {
+      if (!val) return;
+      state.selectedDate = val;
+      state.weekStart = getMonday(val);
+      render();
+    };
+
+    // Time logs
+    window.prefillTimeCell = (hour, minIdx) => {
+      const startH = String(hour).padStart(2, '0');
+      const startM = String(minIdx * 10).padStart(2, '0');
+      const endTotal = hour * 60 + minIdx * 10 + 50;
+      const endH = String(Math.min(24, Math.floor(endTotal / 60))).padStart(2, '0');
+      const endM = endH === '24' ? '00' : String(endTotal % 60).padStart(2, '0');
+      const sEl = document.getElementById('log-start');
+      const eEl = document.getElementById('log-end');
+      if (sEl) sEl.value = `${startH}:${startM}`;
+      if (eEl) eEl.value = `${endH}:${endM}`;
+      showToast(`시작 시각을 ${startH}:${startM}으로 채웠어요!`);
+    };
+
+    window.addTimeLog = (e) => {
+      e.preventDefault();
+      const subjectId = document.getElementById('log-subject').value;
+      const start = document.getElementById('log-start').value;
+      const end = document.getElementById('log-end').value;
+      const memo = document.getElementById('log-memo').value.trim();
+      if (!start || !end || toMinutes(end) <= toMinutes(start)) {
+        showToast('종료 시각이 시작 시각보다 뒤여야 해요!');
+        return;
+      }
+      const d = state.selectedDate;
+      if (!state.timeLogs[d]) state.timeLogs[d] = [];
+      state.timeLogs[d].push({ id: 'tl_' + Date.now(), subjectId, start, end, memo });
+      saveState();
+      showToast('10분 타임테이블에 기록했어요!');
+      render();
+    };
+
+    window.openEditLogModal = (dateStr, logId) => {
+      const log = (state.timeLogs[dateStr] || []).find(l => l.id === logId);
+      if (!log) return;
+      const subOpts = state.subjects.map(s => `<option value="${s.id}" ${s.id === log.subjectId ? 'selected' : ''}>${s.name}</option>`).join('');
+      openModal('공부 시간 기록 수정', `
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-gray-600 mb-1">과목</label>
+            <select id="edit-log-sub" class="w-full px-3 py-2.5 rounded-xl border border-line text-sm">${subOpts}</select>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-gray-600 mb-1">시작 시각</label>
+              <input id="edit-log-start" type="time" value="${log.start}" class="w-full px-3 py-2.5 rounded-xl border border-line text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-gray-600 mb-1">종료 시각</label>
+              <input id="edit-log-end" type="time" value="${log.end}" class="w-full px-3 py-2.5 rounded-xl border border-line text-sm" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-600 mb-1">메모</label>
+            <input id="edit-log-memo" type="text" value="${log.memo || ''}" class="w-full px-3 py-2.5 rounded-xl border border-line text-sm" />
+          </div>
+          <div class="flex items-center justify-between pt-3">
+            <button onclick="deleteTimeLog('${dateStr}','${logId}')" class="px-4 py-2.5 rounded-xl bg-red-50 text-red-600 text-sm font-bold hover:bg-red-100">삭제</button>
+            <button onclick="saveEditTimeLog('${dateStr}','${logId}')" class="px-5 py-2.5 rounded-xl bg-navy-700 text-white text-sm font-bold hover:bg-navy-600">저장</button>
+          </div>
+        </div>
+      `);
+    };
+
+    window.saveEditTimeLog = (dateStr, logId) => {
+      const log = (state.timeLogs[dateStr] || []).find(l => l.id === logId);
+      if (!log) return;
+      const start = document.getElementById('edit-log-start').value;
+      const end = document.getElementById('edit-log-end').value;
+      if (toMinutes(end) <= toMinutes(start)) { showToast('종료 시각을 확인해 주세요.'); return; }
+      log.subjectId = document.getElementById('edit-log-sub').value;
+      log.start = start;
+      log.end = end;
+      log.memo = document.getElementById('edit-log-memo').value.trim();
+      closeModal();
+      saveState();
+      render();
+      showToast('기록을 수정했어요.');
+    };
+
+    window.deleteTimeLog = (dateStr, logId) => {
+      state.timeLogs[dateStr] = (state.timeLogs[dateStr] || []).filter(l => l.id !== logId);
+      closeModal();
+      saveState();
+      render();
+      showToast('기록을 삭제했어요.');
+    };
+
+    // Course item & Custom task actions
+    window.toggleCourseItem = (cid, iid) => {
+      const c = state.courses.find(x => x.id === cid);
+      const it = c?.items.find(x => x.id === iid);
+      if (!it) return;
+      it.done = !it.done;
+      saveState();
+      render();
+    };
+    window.moveCourseItem = (cid, iid, targetDate) => {
+      const c = state.courses.find(x => x.id === cid);
+      const it = c?.items.find(x => x.id === iid);
+      if (!it) return;
+      it.scheduledDate = targetDate;
+      it.pinned = true;
+      saveState();
+      showToast(`${targetDate.slice(5)}로 옮겼어요!`);
+      render();
+    };
+    window.removeCourseItemFromDay = (cid, iid) => {
+      const c = state.courses.find(x => x.id === cid);
+      const it = c?.items.find(x => x.id === iid);
+      if (!it) return;
+      it.scheduledDate = '';
+      it.pinned = true;
+      saveState();
+      showToast('오늘 할 일에서 뺐어요.');
+      render();
+    };
+    window.quickAddNextLecture = (cid) => {
+      const c = state.courses.find(x => x.id === cid);
+      if (!c) return;
+      const active = getActiveCourseItems(c);
+      const next = active.find(it => !it.done && it.scheduledDate !== state.selectedDate && (!it.scheduledDate || it.scheduledDate > state.selectedDate));
+      if (!next) { showToast('더 담을 다음 강의가 없어요!'); return; }
+      next.scheduledDate = state.selectedDate;
+      next.pinned = true;
+      saveState();
+      showToast(`'${next.title}'을 오늘에 담았어요!`);
+      render();
+    };
+    window.openPickLectureModal = () => {
+      const html = `
+        <div class="space-y-4">
+          <p class="text-xs text-gray-500">인강 목록에서 클릭하면 <b>${state.selectedDate}</b> 할 일에 바로 담깁니다.</p>
+          ${state.courses.map(c => {
+            const sub = getSubject(c.subjectId);
+            const todo = c.items.filter(it => !it.done && it.scheduledDate !== state.selectedDate).slice(0, 15);
+            return `
+              <div class="border border-line rounded-2xl p-3">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-sm font-bold flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full" style="background:${sub.color}"></span>${c.title}
+                  </span>
+                  <button onclick="quickAddNextLecture('${c.id}'); closeModal();" class="text-xs px-2.5 py-1 rounded-lg bg-pinkw-100 text-pinkw-600 font-bold">+ 다음 1강</button>
+                </div>
+                <div class="space-y-1 max-h-40 overflow-y-auto">
+                  ${todo.length === 0 ? '<p class="text-xs text-gray-400">남은 강의가 없어요.</p>' : todo.map(it => `
+                    <button onclick="moveCourseItem('${c.id}','${it.id}','${state.selectedDate}'); closeModal();" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-navy-50 text-xs flex items-center justify-between gap-2">
+                      <span class="truncate">${it.title}</span>
+                      <span class="text-[11px] text-gray-400 shrink-0">${it.dur}</span>
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+      openModal('인강 목록에서 오늘로 골라 담기', html);
+    };
+
+    window.addCustomTask = (e) => {
+      e.preventDefault();
+      const subjectId = document.getElementById('ct-sub').value;
+      const title = document.getElementById('ct-title').value.trim();
+      if (!title) return;
+      addCustomTaskDirect(subjectId, title, state.selectedDate);
+    };
+    window.addCustomTaskDirect = (subjectId, title, dateStr) => {
+      const d = dateStr || state.selectedDate;
+      if (!state.customTasks[d]) state.customTasks[d] = [];
+      state.customTasks[d].push({ id: 'ct_' + Date.now() + Math.random().toString(36).slice(2,5), subjectId, title, done: false });
+      saveState();
+      showToast(`'${title}'을 ${d.slice(5)} 할 일에 담았어요!`);
+      render();
+    };
+    window.toggleCustomTask = (dateStr, tid) => {
+      const t = (state.customTasks[dateStr] || []).find(x => x.id === tid);
+      if (!t) return;
+      t.done = !t.done;
+      saveState();
+      render();
+    };
+    window.moveCustomTask = (fromDate, tid, toDate) => {
+      const list = state.customTasks[fromDate] || [];
+      const idx = list.findIndex(x => x.id === tid);
+      if (idx === -1) return;
+      const [item] = list.splice(idx, 1);
+      if (!state.customTasks[toDate]) state.customTasks[toDate] = [];
+      state.customTasks[toDate].push(item);
+      saveState();
+      showToast(`${toDate.slice(5)}로 옮겼어요!`);
+      render();
+    };
+    window.deleteCustomTask = (dateStr, tid) => {
+      state.customTasks[dateStr] = (state.customTasks[dateStr] || []).filter(x => x.id !== tid);
+      saveState();
+      render();
+    };
+    window.openMoveDateModal = (type, id1, id2, currentDate) => {
+      openModal('다른 날짜로 이동', `
+        <div class="space-y-4">
+          <input id="move-date-input" type="date" value="${addDays(currentDate, 1)}" class="w-full px-3 py-2.5 rounded-xl border border-line text-sm" />
+          <div class="flex justify-end gap-2">
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-gray-100 text-sm font-bold">취소</button>
+            <button onclick="confirmMoveDate('${type}','${id1}','${id2}','${currentDate}')" class="px-5 py-2 rounded-xl bg-navy-700 text-white text-sm font-bold">이동</button>
+          </div>
+        </div>
+      `);
+    };
+    window.confirmMoveDate = (type, id1, id2, currentDate) => {
+      const target = document.getElementById('move-date-input').value;
+      if (!target) return;
+      closeModal();
+      if (type === 'course') moveCourseItem(id1, id2, target);
+      else moveCustomTask(currentDate, id2, target);
+    };
+
+    window.saveReflection = () => {
+      const memo = document.getElementById('daily-memo').value;
+      const cur = state.reflections[state.selectedDate] || { memo: '', mood: 3 };
+      state.reflections[state.selectedDate] = { ...cur, memo };
+      saveState();
+    };
+    window.setMood = (mood) => {
+      const cur = state.reflections[state.selectedDate] || { memo: '', mood: 3 };
+      state.reflections[state.selectedDate] = { ...cur, mood };
+      saveState();
+      render();
+    };
+
+    // Course tab actions
+    window.selectCourseTab = (cid) => { state.activeCourseId = cid; render(); };
+    window.updateCourseDeadline = (cid, val) => {
+      const c = state.courses.find(x => x.id === cid);
+      if (!c || !val) return;
+      c.deadline = val;
+      autoDistributeCourse(c, '2027-01-01');
+      saveState();
+      render();
+      showToast('마감일을 반영해 자동 재배분했어요!');
+    };
+    window.toggleCourseDay = (cid, dayNum) => {
+      const c = state.courses.find(x => x.id === cid);
+      if (!c) return;
+      if (c.studyDays.includes(dayNum)) c.studyDays = c.studyDays.filter(d => d !== dayNum);
+      else c.studyDays.push(dayNum);
+      autoDistributeCourse(c, '2027-01-01');
+      saveState();
+      render();
+    };
+    window.toggleCourseFilter = (cid, tag) => {
+      const c = state.courses.find(x => x.id === cid);
+      if (!c) return;
+      c.filters[tag] = !c.filters[tag];
+      autoDistributeCourse(c, '2027-01-01');
+      saveState();
+      render();
+    };
+    window.recalcCourse = (cid) => {
+      const c = state.courses.find(x => x.id === cid);
+      if (!c) return;
+      autoDistributeCourse(c, '2027-01-01');
+      saveState();
+      render();
+      showToast(`'${c.title}' 자동 배분을 다시 계산했어요!`);
+    };
+    window.addCourseItem = (e, cid) => {
+      e.preventDefault();
+      const c = state.courses.find(x => x.id === cid);
+      if (!c) return;
+      const title = document.getElementById('new-item-title').value.trim();
+      const dur = document.getElementById('new-item-dur').value.trim() || '40:00';
+      if (!title) return;
+      c.items.push(mkLec('lec_' + Date.now(), c.items.length + 1, title, dur, '', 'concept'));
+      autoDistributeCourse(c, '2027-01-01');
+      saveState();
+      render();
+      showToast('새 강의를 추가했어요!');
+    };
+    window.openEditLectureModal = (cid, iid) => {
+      const c = state.courses.find(x => x.id === cid);
+      const it = c?.items.find(x => x.id === iid);
+      if (!it) return;
+      openModal('강의 제목·시간 수정', `
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-gray-600 mb-1">강의 제목</label>
+            <input id="ed-lec-title" type="text" value="${it.title}" class="w-full px-3 py-2.5 rounded-xl border border-line text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-600 mb-1">러닝타임</label>
+            <input id="ed-lec-dur" type="text" value="${it.dur}" class="w-full px-3 py-2.5 rounded-xl border border-line text-sm" />
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-gray-100 text-sm font-bold">취소</button>
+            <button onclick="saveEditLecture('${cid}','${iid}')" class="px-5 py-2 rounded-xl bg-navy-700 text-white text-sm font-bold">저장</button>
+          </div>
+        </div>
+      `);
+    };
+    window.saveEditLecture = (cid, iid) => {
+      const c = state.courses.find(x => x.id === cid);
+      const it = c?.items.find(x => x.id === iid);
+      if (!it) return;
+      it.title = document.getElementById('ed-lec-title').value.trim() || it.title;
+      it.dur = document.getElementById('ed-lec-dur').value.trim() || it.dur;
+      closeModal();
+      saveState();
+      render();
+      showToast('강의 정보를 수정했어요.');
+    };
+    window.openAddCourseModal = () => {
+      const subOpts = state.subjects.filter(s => s.id !== 'kor' && s.id !== 'eng')
+        .map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+      openModal('새 인강 강좌 추가', `
+        <form onsubmit="addNewCourse(event)" class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-gray-600 mb-1">과목 (인강 전용)</label>
+            <select id="nc-sub" class="w-full px-3 py-2.5 rounded-xl border border-line text-sm">${subOpts}</select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-600 mb-1">강좌명</label>
+            <input id="nc-title" type="text" placeholder="예: 생명과학 완자 개념강의" class="w-full px-3 py-2.5 rounded-xl border border-line text-sm" required />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-gray-600 mb-1">총 강의 수</label>
+              <input id="nc-count" type="number" min="1" max="100" value="20" class="w-full px-3 py-2.5 rounded-xl border border-line text-sm" required />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-gray-600 mb-1">목표 마감일</label>
+              <input id="nc-dead" type="date" value="2027-02-28" class="w-full px-3 py-2.5 rounded-xl border border-line text-sm" required />
+            </div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-gray-100 text-sm font-bold">취소</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-pinkw-500 text-white text-sm font-bold">강좌 추가</button>
+          </div>
+        </form>
+      `);
+    };
+    window.addNewCourse = (e) => {
+      e.preventDefault();
+      const subjectId = document.getElementById('nc-sub').value;
+      const title = document.getElementById('nc-title').value.trim();
+      const count = Math.min(100, Math.max(1, parseInt(document.getElementById('nc-count').value) || 10));
+      const deadline = document.getElementById('nc-dead').value;
+      const cid = 'c_' + Date.now();
+      const items = [];
+      for (let i = 1; i <= count; i++) items.push(mkLec(`${cid}_${i}`, i, `${i}강. ${title}`, '45:00', '', 'concept'));
+      const newC = {
+        id: cid, subjectId, title, deadline,
+        studyDays: [1, 3, 5],
+        filters: { concept: true },
+        filterLabels: { concept: '전체 개념' },
+        items
+      };
+      state.courses.push(newC);
+      autoDistributeCourse(newC, '2027-01-01');
+      state.activeCourseId = cid;
+      closeModal();
+      saveState();
+      render();
+      showToast(`'${title}' 강좌를 추가했어요!`);
+    };
+
+    // Book & Daily Routine actions (국어 · 영어 · 문제집)
+    window.setBookSubTab = (t) => { state.bookSubTab = t; render(); };
+    window.adjustMaesambi = (delta) => {
+      state.bookRoutine.maesambiCount = Math.max(0, (state.bookRoutine.maesambiCount || 0) + delta);
+      saveState();
+      render();
+    };
+    window.toggleKorPrinciple = (n) => {
+      state.bookRoutine.korPrinciples[n] = !state.bookRoutine.korPrinciples[n];
+      saveState();
+      render();
+    };
+    window.toggleKorWork = (n) => {
+      state.bookRoutine.korWorks[n] = !state.bookRoutine.korWorks[n];
+      saveState();
+      render();
+    };
+    window.setWordRoundTab = (r) => { state.bookRoutine.wordRoundTab = r; render(); };
+    window.toggleWordDay = (round, day) => {
+      if (!state.bookRoutine.wordmaster[round]) state.bookRoutine.wordmaster[round] = {};
+      state.bookRoutine.wordmaster[round][day] = !state.bookRoutine.wordmaster[round][day];
+      saveState();
+      render();
+    };
+    window.addEngHw = (e) => {
+      e.preventDefault();
+      const text = document.getElementById('eng-hw-input').value.trim();
+      if (!text) return;
+      state.bookRoutine.engHomework.push({ id: 'eh_' + Date.now(), text, done: false });
+      saveState();
+      render();
+    };
+    window.toggleEngHw = (id) => {
+      const it = state.bookRoutine.engHomework.find(x => x.id === id);
+      if (it) it.done = !it.done;
+      saveState();
+      render();
+    };
+    window.deleteEngHw = (id) => {
+      state.bookRoutine.engHomework = state.bookRoutine.engHomework.filter(x => x.id !== id);
+      saveState();
+      render();
+    };
+    window.adjustWorkbook = (id, delta) => {
+      const wb = state.bookRoutine.workbooks.find(x => x.id === id);
+      if (!wb) return;
+      wb.current = Math.min(wb.total, Math.max(0, wb.current + delta));
+      saveState();
+      render();
+    };
+    window.addWorkbook = (e) => {
+      e.preventDefault();
+      const subjectId = document.getElementById('wb-sub').value;
+      const title = document.getElementById('wb-title').value.trim();
+      const total = Math.max(1, parseInt(document.getElementById('wb-total').value) || 10);
+      const unit = document.getElementById('wb-unit').value.trim() || '단원';
+      if (!title) return;
+      state.bookRoutine.workbooks.push({ id: 'wb_' + Date.now(), subjectId, title, current: 0, total, unit });
+      saveState();
+      render();
+      showToast('문제집 트래커를 추가했어요!');
+    };
+    window.deleteWorkbook = (id) => {
+      state.bookRoutine.workbooks = state.bookRoutine.workbooks.filter(x => x.id !== id);
+      saveState();
+      render();
+    };
+
+    // Stats & Settings actions
+    window.setStatsMonth = (m) => { state.statsMonth = m; render(); };
+    window.saveWeeklyReview = () => {
+      state.weeklyReviews[state.weekStart] = document.getElementById('weekly-review-memo').value;
+      saveState();
+    };
+    window.addSubject = (e) => {
+      e.preventDefault();
+      const name = document.getElementById('sub-name').value.trim();
+      const color = document.getElementById('sub-color').value;
+      const dailyGoalMin = parseInt(document.getElementById('sub-goal').value) || 60;
+      if (!name) return;
+      state.subjects.push({ id: 'sub_' + Date.now(), name, color, dailyGoalMin });
+      saveState();
+      render();
+      showToast(`'${name}' 과목을 추가했어요!`);
+    };
+    window.updateSubjectField = (id, field, val) => {
+      const s = state.subjects.find(x => x.id === id);
+      if (!s) return;
+      s[field] = field === 'dailyGoalMin' ? (parseInt(val) || 0) : val;
+      saveState();
+      if (field === 'color') render();
+    };
+    window.deleteSubject = (id) => {
+      state.subjects = state.subjects.filter(s => s.id !== id);
+      saveState();
+      render();
+      showToast('과목을 삭제했어요.');
+    };
+    window.toggleFixed = (id) => {
+      const f = state.fixedSchedules.find(x => x.id === id);
+      if (f) f.active = !f.active;
+      saveState();
+      render();
+    };
+    window.deleteFixed = (id) => {
+      state.fixedSchedules = state.fixedSchedules.filter(x => x.id !== id);
+      saveState();
+      render();
+      showToast('고정 일정을 삭제했어요.');
+    };
+    window.addFixedSchedule = (e) => {
+      e.preventDefault();
+      const title = document.getElementById('fix-title').value.trim();
+      const start = document.getElementById('fix-start').value;
+      const end = document.getElementById('fix-end').value;
+      const subjectId = document.getElementById('fix-sub').value;
+      const days = Array.from(document.querySelectorAll('input[name="fix-day"]:checked')).map(el => Number(el.value));
+      if (!title || days.length === 0 || toMinutes(end) <= toMinutes(start)) {
+        showToast('제목, 요일, 시작/종료 시각을 확인해 주세요.');
+        return;
+      }
+      state.fixedSchedules.push({ id: 'fix_' + Date.now(), title, days, start, end, subjectId, active: true });
+      saveState();
+      render();
+      showToast('고정 일정을 추가했어요!');
+    };
+    window.exportJSON = () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `winter_planner_backup_${state.selectedDate}.json`;
+      a.click();
+      showToast('JSON 백업 파일을 다운로드했어요!');
+    };
+    window.importJSON = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (parsed.subjects && parsed.courses) {
+            state = { ...state, ...parsed };
+            saveState();
+            render();
+            showToast('백업 데이터를 복원했어요!');
+          } else showToast('올바른 백업 파일이 아니에요.');
+        } catch { showToast('파일 읽기 오류가 발생했어요.'); }
+      };
+      reader.readAsText(file);
+    };
+    window.openResetConfirmModal = () => {
+      openModal('데이터 초기화 확인', `
+        <div class="space-y-4">
+          <p class="text-sm text-gray-600 leading-relaxed">모든 공부 기록과 체크 상태를 초기 상태로 되돌릴까요? 먼저 <b>JSON 백업 다운로드</b>를 해 두시는 걸 권장해요.</p>
+          <div class="flex justify-end gap-2">
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-gray-100 text-sm font-bold">취소</button>
+            <button onclick="confirmResetAll()" class="px-5 py-2 rounded-xl bg-red-600 text-white text-sm font-bold">초기화 실행</button>
+          </div>
+        </div>
+      `);
+    };
+    window.confirmResetAll = () => {
+      localStorage.removeItem(STORAGE_KEY);
+      state.subjects = JSON.parse(JSON.stringify(DEFAULT_SUBJECTS));
+      state.fixedSchedules = JSON.parse(JSON.stringify(DEFAULT_FIXED));
+      state.courses = buildDefaultCourses();
+      state.bookRoutine = buildDefaultBookRoutine();
+      state.timeLogs = {};
+      state.customTasks = {};
+      state.reflections = {};
+      state.weeklyReviews = {};
+      autoDistributeAll(false);
+      saveState();
+      closeModal();
+      render();
+      showToast('초기 상태로 되돌렸어요.');
+    };
+
+    // =========================================================================
+    // 7. RENDER FUNCTIONS
+    // =========================================================================
+    function render() {
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.remove('tab-active', 'text-navy-100', 'hover:bg-navy-600/50');
+        if (btn.id === `nav-${state.activeTab}`) btn.classList.add('tab-active');
+        else btn.classList.add('text-navy-100', 'hover:bg-navy-600/50');
+      });
+      const main = document.getElementById('app-main');
+      if (state.activeTab === 'weekly') main.innerHTML = renderWeekly();
+      else if (state.activeTab === 'daily') main.innerHTML = renderDaily();
+      else if (state.activeTab === 'courses') main.innerHTML = renderCourses();
+      else if (state.activeTab === 'books') main.innerHTML = renderBooks();
+      else main.innerHTML = renderStatsAndSettings();
+    }
+
+    // --- 7.1 WEEKLY VIEW ---
+    function renderWeekly() {
+      const weekDates = Array.from({ length: 7 }, (_, i) => addDays(state.weekStart, i));
+      const subMins = getSubjectMinutesForDates(weekDates);
+      const totalWeekMins = Object.values(subMins).reduce((a, b) => a + b, 0);
+
+      let totalTasks = 0, doneTasks = 0;
+      const daySummaries = weekDates.map(d => {
+        const tasks = getTasksForDate(d);
+        const done = tasks.filter(t => t.done).length;
+        totalTasks += tasks.length;
+        doneTasks += done;
+        return { date: d, total: tasks.length, done, mins: getDayMinutes(d) };
+      });
+      const missed = totalTasks - doneTasks;
+
+      const cellMap = {};
+      weekDates.forEach(d => {
+        cellMap[d] = {};
+        const dayNum = parseDate(d).getDay();
+        state.fixedSchedules.filter(f => f.active && f.days.includes(dayNum)).forEach(f => {
+          const sM = Math.max(480, Math.floor(toMinutes(f.start) / 10) * 10);
+          const eM = Math.min(1440, Math.ceil(toMinutes(f.end) / 10) * 10);
+          for (let m = sM; m < eM; m += 10) cellMap[d][m] = { fixed: f.title };
+        });
+        getDayLogs(d).forEach(l => {
+          const sM = Math.max(480, Math.floor(toMinutes(l.start) / 10) * 10);
+          const eM = Math.min(1440, Math.ceil(toMinutes(l.end) / 10) * 10);
+          const sub = getSubject(l.subjectId);
+          for (let m = sM; m < eM; m += 10) cellMap[d][m] = { color: sub.color, title: `${sub.name} (${l.start}~${l.end})` };
+        });
+      });
+
+      const hours = Array.from({ length: 16 }, (_, i) => i + 8);
+
+      return `
+        <div class="space-y-4">
+          <div class="bg-white rounded-3xl p-4 border border-line shadow-sm flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <button onclick="shiftWeek(-7)" class="px-3 py-2 rounded-xl bg-navy-50 text-navy-700 font-bold text-xs sm:text-sm hover:bg-navy-100">&lt; 이전 주</button>
+              <button onclick="goThisWeek()" class="px-3 py-2 rounded-xl border border-line text-navy-700 font-bold text-xs sm:text-sm hover:bg-basebg">이번 주</button>
+              <button onclick="shiftWeek(7)" class="px-3 py-2 rounded-xl bg-navy-50 text-navy-700 font-bold text-xs sm:text-sm hover:bg-navy-100">다음 주 &gt;</button>
+              <span class="ml-1 sm:ml-2 font-extrabold text-navy-800 text-sm sm:text-base">${state.weekStart.slice(5)} ~ ${weekDates[6].slice(5)}</span>
+            </div>
+            <button onclick="goToDaily('${state.selectedDate}')" class="px-5 py-2.5 rounded-2xl bg-pinkw-500 hover:bg-pinkw-600 text-white font-bold text-sm shadow-md shadow-pinkw-400/30 transition">
+              오늘 타임테이블로 가기 →
+            </button>
+          </div>
+
+          <!-- Weekly Summary + Missed Feedback Banner -->
+          <div class="bg-white rounded-3xl p-4 border border-line shadow-sm space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-3">
+                <span class="text-xs font-bold text-navy-700 bg-navy-50 px-2.5 py-1 rounded-lg">이번 주 순공</span>
+                <span class="text-xl font-extrabold text-navy-700">${fmtMinutes(totalWeekMins)}</span>
+                <span class="text-xs font-semibold text-gray-500">할 일 완료 <b class="text-pinkw-600">${doneTasks}/${totalTasks}</b></span>
+              </div>
+              ${missed > 0 ? `
+                <div class="text-xs px-3 py-1.5 rounded-xl bg-pinkw-50 border border-pinkw-300/60 text-pinkw-600 font-semibold">
+                  💡 이번 주 미완료 ${missed}개 · 일요일 버퍼(15:00~17:00)로 이월해 정리해 보세요!
+                </div>
+              ` : `<span class="text-xs text-gray-400">날짜 헤더를 누르면 해당 날짜의 오늘 타임테이블로 이동해요</span>`}
+            </div>
+            <div class="flex flex-wrap gap-2">
+              ${state.subjects.map(s => {
+                const m = subMins[s.id] || 0;
+                return `
+                  <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-xl border border-line bg-basebg text-xs">
+                    <span class="w-2.5 h-2.5 rounded-full" style="background:${s.color}"></span>
+                    <span class="font-semibold text-gray-700">${s.name}</span>
+                    <span class="font-bold text-navy-700">${fmtMinutesShort(m)}</span>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- 7-Day 10-Min Timetable Grid -->
+          <div class="bg-white rounded-3xl border border-line shadow-sm overflow-x-auto">
+            <div class="min-w-[820px]">
+              <div class="grid grid-cols-[54px_repeat(7,1fr)] border-b border-line bg-navy-50/60">
+                <div class="p-2 text-center text-[11px] font-bold text-navy-600 flex items-center justify-center">시간</div>
+                ${daySummaries.map(ds => {
+                  const dt = parseDate(ds.date);
+                  const dName = DAY_NAMES[dt.getDay()];
+                  const isToday = ds.date === state.selectedDate;
+                  const isSun = dt.getDay() === 0;
+                  return `
+                    <button onclick="goToDaily('${ds.date}')" class="p-2.5 text-center border-l border-line hover:bg-pinkw-50/70 transition ${isToday ? 'bg-pinkw-50 ring-2 ring-inset ring-pinkw-400' : ''}">
+                      <div class="text-xs font-extrabold ${isSun ? 'text-pinkw-600' : 'text-navy-700'}">${ds.date.slice(5)} (${dName})</div>
+                      <div class="mt-1 flex items-center justify-center gap-1.5 text-[11px]">
+                        <span class="font-bold text-navy-700">${fmtMinutesShort(ds.mins)}</span>
+                        <span class="px-1.5 py-0.5 rounded-md bg-white border border-line text-gray-600">${ds.done}/${ds.total}</span>
+                      </div>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+
+              ${hours.map(h => `
+                <div class="grid grid-cols-[54px_repeat(7,1fr)] border-b border-line/70 last:border-b-0">
+                  <div class="py-1.5 text-center text-[11px] font-bold text-navy-600 bg-basebg border-r border-line flex items-center justify-center">${String(h).padStart(2,'0')}:00</div>
+                  ${weekDates.map(d => `
+                    <div class="grid grid-cols-6 gap-[2px] p-[3px] border-l border-line/70 h-8">
+                      ${[0,1,2,3,4,5].map(idx => {
+                        const m = h * 60 + idx * 10;
+                        const cell = cellMap[d][m];
+                        if (cell?.color) return `<div onclick="goToDaily('${d}')" title="${cell.title}" class="ten-min-cell rounded-[4px]" style="background:${cell.color}"></div>`;
+                        if (cell?.fixed) return `<div onclick="goToDaily('${d}')" title="고정일정: ${cell.fixed}" class="ten-min-cell rounded-[4px] fixed-bg"></div>`;
+                        return `<div onclick="goToDaily('${d}')" class="ten-min-cell rounded-[4px] bg-gray-100/70"></div>`;
+                      }).join('')}
+                    </div>
+                  `).join('')}
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- 7.2 DAILY VIEW ---
+    function renderDaily() {
+      const d = state.selectedDate;
+      const dt = parseDate(d);
+      const dName = DAY_NAMES[dt.getDay()];
+      const logs = getDayLogs(d);
+      const totalMins = getDayMinutes(d);
+      const subMins = getSubjectMinutesForDates([d]);
+      const tasks = getTasksForDate(d);
+      const doneCount = tasks.filter(t => t.done).length;
+      const ref = state.reflections[d] || { memo: '', mood: 3 };
+      const todayFixed = state.fixedSchedules.filter(f => f.active && f.days.includes(dt.getDay()));
+
+      const cellMap = {};
+      todayFixed.forEach(f => {
+        const sM = Math.max(480, Math.floor(toMinutes(f.start) / 10) * 10);
+        const eM = Math.min(1440, Math.ceil(toMinutes(f.end) / 10) * 10);
+        for (let m = sM; m < eM; m += 10) cellMap[m] = { fixed: f.title };
+      });
+      logs.forEach(l => {
+        const sM = Math.max(480, Math.floor(toMinutes(l.start) / 10) * 10);
+        const eM = Math.min(1440, Math.ceil(toMinutes(l.end) / 10) * 10);
+        const sub = getSubject(l.subjectId);
+        for (let m = sM; m < eM; m += 10) cellMap[m] = { color: sub.color, title: `${sub.name} ${l.start}~${l.end} ${l.memo || ''}`, logId: l.id };
+      });
+
+      const hours = Array.from({ length: 16 }, (_, i) => i + 8);
+      const subOpts = state.subjects.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+      const moods = ['😫','😕','🙂','😊','🔥'];
+
+      return `
+        <div class="space-y-4">
+          <div class="bg-white rounded-3xl p-4 border border-line shadow-sm flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <button onclick="switchTab('weekly')" class="px-3.5 py-2 rounded-xl bg-navy-50 text-navy-700 font-bold text-xs sm:text-sm hover:bg-navy-100">← 주간으로 돌아가기</button>
+              <button onclick="shiftDay(-1)" class="w-9 h-9 rounded-xl border border-line hover:bg-basebg font-bold text-navy-700">&lt;</button>
+              <input type="date" value="${d}" onchange="onPickDate(this.value)" class="px-3 py-1.5 rounded-xl border border-line text-sm font-bold text-navy-800" />
+              <span class="font-bold text-pinkw-600 text-sm">(${dName})</span>
+              <button onclick="shiftDay(1)" class="w-9 h-9 rounded-xl border border-line hover:bg-basebg font-bold text-navy-700">&gt;</button>
+            </div>
+            <div class="flex items-center gap-3">
+              <div class="text-right">
+                <div class="text-[11px] text-gray-500">오늘 총 순공시간</div>
+                <div class="text-lg font-extrabold text-navy-700">${fmtMinutes(totalMins)}</div>
+              </div>
+              <div class="px-3 py-1.5 rounded-2xl bg-pinkw-50 border border-pinkw-300/60 text-pinkw-600 font-bold text-sm">
+                할 일 ${doneCount}/${tasks.length}
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            <!-- LEFT: 10-Min Timetable -->
+            <div class="lg:col-span-5 space-y-4">
+              <form onsubmit="addTimeLog(event)" class="bg-white rounded-3xl p-4 border border-line shadow-sm space-y-3">
+                <div class="flex items-center justify-between">
+                  <h2 class="font-bold text-navy-700 text-sm">⏱ 공부 시간 기록 (10분 단위 반영)</h2>
+                  <span class="text-[11px] text-gray-400">칸 클릭 시 시작시각 자동입력</span>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                  <div>
+                    <label class="block text-[11px] font-bold text-gray-500 mb-1">과목</label>
+                    <select id="log-subject" class="w-full px-2.5 py-2 rounded-xl border border-line text-sm bg-basebg font-bold">${subOpts}</select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-gray-500 mb-1">시작</label>
+                    <input id="log-start" type="time" value="08:00" class="w-full px-2.5 py-2 rounded-xl border border-line text-sm" required />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-gray-500 mb-1">종료</label>
+                    <input id="log-end" type="time" value="09:00" class="w-full px-2.5 py-2 rounded-xl border border-line text-sm" required />
+                  </div>
+                </div>
+                <div class="flex gap-2">
+                  <input id="log-memo" type="text" placeholder="메모 (예: 물리 9강, 국어 매삼비)" class="flex-1 px-3 py-2 rounded-xl border border-line text-sm" />
+                  <button type="submit" class="px-4 py-2 rounded-xl bg-pinkw-500 hover:bg-pinkw-600 text-white font-bold text-sm shrink-0">기록 추가</button>
+                </div>
+                <!-- Subject goal bars for today -->
+                <div class="space-y-1.5 pt-1">
+                  ${state.subjects.filter(s => (subMins[s.id] || 0) > 0).map(s => {
+                    const m = subMins[s.id];
+                    const pct = s.dailyGoalMin > 0 ? Math.min(100, Math.round((m / s.dailyGoalMin) * 100)) : 100;
+                    return `
+                      <div class="text-xs">
+                        <div class="flex justify-between mb-0.5">
+                          <span class="font-bold text-gray-700 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background:${s.color}"></span>${s.name}</span>
+                          <span class="font-bold text-navy-700">${fmtMinutesShort(m)} <span class="text-gray-400 font-normal">/ 목표 ${fmtMinutesShort(s.dailyGoalMin)}</span></span>
+                        </div>
+                        <div class="w-full h-1.5 rounded-full bg-gray-100 overflow-hidden">
+                          <div class="h-full rounded-full" style="width:${pct}%; background:${s.color}"></div>
+                        </div>
+                      </div>
+                    `;
+                  }).join('') || '<p class="text-xs text-gray-400">오늘 기록된 공부 시간이 아직 없어요.</p>'}
+                </div>
+              </form>
+
+              <div class="bg-white rounded-3xl p-4 border border-line shadow-sm">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xs font-bold text-navy-700">10분 타임테이블 (08:00 ~ 24:00)</span>
+                  <div class="grid grid-cols-6 gap-1 w-48 sm:w-56 text-center text-[10px] font-bold text-gray-400">
+                    <span>00</span><span>10</span><span>20</span><span>30</span><span>40</span><span>50</span>
+                  </div>
+                </div>
+                <div class="space-y-1">
+                  ${hours.map(h => `
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="w-10 text-xs font-bold text-navy-600 text-right">${String(h).padStart(2,'0')}시</span>
+                      <div class="flex-1 grid grid-cols-6 gap-1 h-7">
+                        ${[0,1,2,3,4,5].map(idx => {
+                          const m = h * 60 + idx * 10;
+                          const cell = cellMap[m];
+                          if (cell?.color) return `<div onclick="openEditLogModal('${d}','${cell.logId}')" title="${cell.title}" class="ten-min-cell rounded-md shadow-sm" style="background:${cell.color}"></div>`;
+                          if (cell?.fixed) return `<div onclick="prefillTimeCell(${h},${idx})" title="고정일정: ${cell.fixed}" class="ten-min-cell rounded-md fixed-bg flex items-center justify-center text-[9px] text-navy-700 font-bold overflow-hidden">${idx === 0 ? cell.fixed.slice(0,2) : ''}</div>`;
+                          return `<div onclick="prefillTimeCell(${h},${idx})" class="ten-min-cell rounded-md bg-gray-100/80"></div>`;
+                        }).join('')}
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+
+            <!-- RIGHT: Daily Checklist -->
+            <div class="lg:col-span-7 space-y-4">
+              <div class="bg-white rounded-3xl p-4 sm:p-5 border border-line shadow-sm space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 class="font-bold text-navy-700 text-base">✅ 오늘의 할 일 체크리스트</h2>
+                    <p class="text-xs text-gray-500">시간 압박 없이 일 단위 완료에 집중해요</p>
+                  </div>
+                  <button onclick="openPickLectureModal()" class="px-3.5 py-2 rounded-xl bg-pinkw-500 hover:bg-pinkw-600 text-white font-bold text-xs shadow-sm">+ 강의 목록에서 골라 담기</button>
+                </div>
+
+                <!-- Quick +1 Lecture Buttons (ONLY 4 ONLINE COURSES) -->
+                <div class="flex flex-wrap items-center gap-1.5 bg-basebg p-2.5 rounded-2xl border border-line">
+                  <span class="text-[11px] font-bold text-navy-600 mr-1">인강 +1강 더 담기:</span>
+                  ${state.courses.map(c => {
+                    const sub = getSubject(c.subjectId);
+                    return `<button onclick="quickAddNextLecture('${c.id}')" class="px-2.5 py-1 rounded-lg bg-white border border-line hover:border-pinkw-400 text-xs font-bold flex items-center gap-1">
+                      <span class="w-2 h-2 rounded-full" style="background:${sub.color}"></span>${sub.name} +1
+                    </button>`;
+                  }).join('')}
+                </div>
+
+                <div class="space-y-2">
+                  ${tasks.length === 0 ? `
+                    <div class="py-10 text-center text-sm text-gray-400 bg-basebg rounded-2xl border border-dashed border-line">
+                      오늘 예정된 할 일이 없어요. 위에서 인강을 담거나 국어·영어·문제집 할 일을 추가해 보세요!
+                    </div>
+                  ` : tasks.map(t => {
+                    const sub = getSubject(t.subjectId);
+                    const tomorrow = addDays(d, 1);
+                    const nextSun = getNextSunday(d);
+                    return `
+                      <div class="p-3 rounded-2xl border ${t.done ? 'bg-gray-50/80 border-line/60' : 'bg-white border-line hover:border-pinkw-300'} transition flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div class="flex items-start gap-3">
+                          <input type="checkbox" ${t.done ? 'checked' : ''}
+                            onchange="${t.type === 'course' ? `toggleCourseItem('${t.courseId}','${t.itemId}')` : `toggleCustomTask('${d}','${t.id}')`}"
+                            class="mt-0.5 w-5 h-5 rounded-md accent-pinkw-500 cursor-pointer shrink-0" />
+                          <div>
+                            <div class="flex flex-wrap items-center gap-1.5">
+                              <span class="px-2 py-0.5 rounded-md text-[11px] font-bold text-white" style="background:${sub.color}">${sub.name}</span>
+                              ${t.type === 'course' ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-navy-50 text-navy-600 font-bold">인강</span>` : ''}
+                              ${t.dur ? `<span class="text-[11px] text-gray-400">${t.dur}</span>` : ''}
+                              ${t.progress ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-pinkw-50 text-pinkw-600 font-bold">${t.progress}</span>` : ''}
+                            </div>
+                            <div class="mt-1 text-sm font-semibold ${t.done ? 'line-through text-gray-400' : 'text-gray-800'}">${t.title}</div>
+                          </div>
+                        </div>
+                        ${!t.done ? `
+                          <div class="flex items-center gap-1 pl-8 sm:pl-0 shrink-0">
+                            <button onclick="${t.type === 'course' ? `moveCourseItem('${t.courseId}','${t.itemId}','${tomorrow}')` : `moveCustomTask('${d}','${t.id}','${tomorrow}')`}"
+                              class="px-2 py-1 rounded-lg bg-navy-50 hover:bg-navy-100 text-navy-700 text-[11px] font-bold">내일로</button>
+                            <button onclick="${t.type === 'course' ? `moveCourseItem('${t.courseId}','${t.itemId}','${nextSun}')` : `moveCustomTask('${d}','${t.id}','${nextSun}')`}"
+                              class="px-2 py-1 rounded-lg bg-pinkw-50 hover:bg-pinkw-100 text-pinkw-600 text-[11px] font-bold">일요일 버퍼</button>
+                            <button onclick="openMoveDateModal('${t.type}','${t.courseId || ''}','${t.type === 'course' ? t.itemId : t.id}','${d}')"
+                              class="px-2 py-1 rounded-lg border border-line hover:bg-basebg text-gray-600 text-[11px] font-bold">날짜</button>
+                            <button onclick="${t.type === 'course' ? `removeCourseItemFromDay('${t.courseId}','${t.itemId}')` : `deleteCustomTask('${d}','${t.id}')`}"
+                              class="px-2 py-1 rounded-lg text-gray-400 hover:text-red-500 text-xs font-bold">&times;</button>
+                          </div>
+                        ` : ''}
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+
+                <!-- Add Custom Task -->
+                <form onsubmit="addCustomTask(event)" class="pt-3 border-t border-line flex flex-wrap sm:flex-nowrap gap-2">
+                  <select id="ct-sub" class="px-3 py-2 rounded-xl border border-line text-sm bg-basebg font-bold">${subOpts}</select>
+                  <input id="ct-title" type="text" placeholder="직접 할 일 추가 (예: 매삼비 1회분, Wordmaster DAY 1~3, 대수 쎈)" class="flex-1 min-w-[180px] px-3 py-2 rounded-xl border border-line text-sm" required />
+                  <button type="submit" class="px-4 py-2 rounded-xl bg-navy-700 hover:bg-navy-600 text-white font-bold text-sm">추가</button>
+                </form>
+              </div>
+
+              <!-- 1-Line Reflection -->
+              <div class="bg-white rounded-3xl p-4 border border-line shadow-sm space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-sm font-bold text-navy-700">📝 오늘의 1줄 회고 & 컨디션</span>
+                  <div class="flex items-center gap-1.5">
+                    ${moods.map((m, idx) => `
+                      <button onclick="setMood(${idx + 1})" class="w-9 h-9 rounded-xl text-lg transition ${ref.mood === idx + 1 ? 'bg-pinkw-100 ring-2 ring-pinkw-400 scale-105' : 'bg-basebg hover:bg-gray-100'}">${m}</button>
+                    `).join('')}
+                  </div>
+                </div>
+                <input id="daily-memo" type="text" value="${ref.memo || ''}" oninput="saveReflection()"
+                  placeholder="오늘 공부하며 느낀 점이나 내일 보완할 점을 1줄로 남겨보세요."
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-line text-sm bg-basebg focus:bg-white focus:outline-none focus:border-pinkw-400" />
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- 7.3 COURSES VIEW (ONLY 4 ONLINE LECTURE COURSES) ---
+    function renderCourses() {
+      const course = state.courses.find(c => c.id === state.activeCourseId) || state.courses[0];
+      const activeItems = getActiveCourseItems(course);
+      const doneCount = activeItems.filter(i => i.done).length;
+      const pct = activeItems.length ? Math.round((doneCount / activeItems.length) * 100) : 0;
+      const fb = getCoursePaceFeedback(course);
+
+      return `
+        <div class="space-y-4">
+          <!-- Course Selector Pills (ONLY online lectures + Add button) -->
+          <div class="flex flex-wrap items-center gap-2">
+            ${state.courses.map(c => {
+              const sub = getSubject(c.subjectId);
+              const act = getActiveCourseItems(c);
+              const dn = act.filter(x => x.done).length;
+              const p = act.length ? Math.round((dn / act.length) * 100) : 0;
+              return `
+                <button onclick="selectCourseTab('${c.id}')" class="px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition flex items-center gap-2 ${c.id === course.id ? 'bg-navy-700 text-white shadow-md' : 'bg-white border border-line text-gray-700 hover:bg-navy-50'}">
+                  <span class="w-2.5 h-2.5 rounded-full" style="background:${sub.color}"></span>
+                  ${c.title}
+                  <span class="text-[11px] px-1.5 py-0.5 rounded-md ${c.id === course.id ? 'bg-navy-600 text-pinkw-100' : 'bg-basebg text-gray-500'}">${p}%</span>
+                </button>
+              `;
+            }).join('')}
+            <button onclick="openAddCourseModal()" class="px-3.5 py-2.5 rounded-2xl border border-dashed border-pinkw-400 bg-pinkw-50 text-pinkw-600 font-bold text-xs sm:text-sm hover:bg-pinkw-100">+ 강좌 추가</button>
+          </div>
+
+          <!-- Selected Course Control & Pace Feedback -->
+          <div class="bg-white rounded-3xl p-4 sm:p-5 border border-line shadow-sm space-y-4">
+            <div class="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-line">
+              <div class="space-y-2">
+                <h2 class="font-extrabold text-navy-800 text-lg">${course.title} <span class="text-pinkw-600 text-sm">(${doneCount}/${activeItems.length} 완료 · ${pct}%)</span></h2>
+                <div class="flex flex-wrap items-center gap-3 text-xs">
+                  <label class="flex items-center gap-1.5 font-bold text-gray-600">
+                    목표 마감일:
+                    <input type="date" value="${course.deadline}" onchange="updateCourseDeadline('${course.id}', this.value)" class="px-2.5 py-1 rounded-lg border border-line font-bold text-navy-700 bg-basebg" />
+                  </label>
+                  <div class="flex items-center gap-1">
+                    <span class="font-bold text-gray-600 mr-1">학습 요일:</span>
+                    ${WEEK_ORDER.map(dayNum => `
+                      <button onclick="toggleCourseDay('${course.id}', ${dayNum})" class="w-7 h-7 rounded-lg text-xs font-bold ${course.studyDays.includes(dayNum) ? 'bg-navy-700 text-white' : 'bg-basebg border border-line text-gray-400'}">${DAY_NAMES[dayNum]}</button>
+                    `).join('')}
+                  </div>
+                </div>
+              </div>
+              <button onclick="recalcCourse('${course.id}')" class="px-4 py-2 rounded-xl bg-pinkw-500 hover:bg-pinkw-600 text-white font-bold text-xs shadow-sm">
+                마감일 기준 자동 재배분
+              </button>
+            </div>
+
+            <!-- Pace Feedback Box -->
+            <div class="p-3.5 rounded-2xl border ${fb.status === 'warn' ? 'bg-pinkw-50 border-pinkw-300 text-pinkw-600' : 'bg-navy-50 border-navy-100 text-navy-700'} text-xs sm:text-sm font-semibold leading-relaxed">
+              🎯 <b>페이스 진단:</b> ${fb.text}
+            </div>
+
+            <!-- Filter Toggles -->
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-xs font-bold text-gray-500 mr-1">포함 범위 토글:</span>
+              ${Object.keys(course.filters).map(tag => `
+                <button onclick="toggleCourseFilter('${course.id}','${tag}')" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition ${course.filters[tag] ? 'bg-pinkw-100 border-pinkw-400 text-pinkw-600' : 'bg-gray-50 border-line text-gray-400'}">
+                  ${course.filters[tag] ? '✓ ' : ''}${course.filterLabels[tag] || tag}
+                </button>
+              `).join('')}
+            </div>
+
+            <!-- Lecture List -->
+            <div class="space-y-1.5 max-h-[520px] overflow-y-auto pr-1">
+              ${course.items.map(it => {
+                if (course.filters[it.tag] === false) return '';
+                return `
+                  <div class="p-2.5 rounded-xl border ${it.done ? 'bg-gray-50 border-line/60' : 'bg-white border-line'} flex flex-wrap items-center justify-between gap-2 text-sm">
+                    <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                      <input type="checkbox" ${it.done ? 'checked' : ''} onchange="toggleCourseItem('${course.id}','${it.id}')" class="w-4 h-4 accent-pinkw-500 cursor-pointer shrink-0" />
+                      <span class="truncate ${it.done ? 'line-through text-gray-400' : 'font-semibold text-gray-800'}">${it.title}</span>
+                      <span class="text-xs text-gray-400 shrink-0">${it.dur}</span>
+                      ${it.page ? `<span class="text-[11px] text-gray-400 shrink-0 hidden sm:inline">${it.page}</span>` : ''}
+                      ${it.progress ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-pinkw-50 text-pinkw-600 font-bold shrink-0">${it.progress}</span>` : ''}
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <button onclick="openEditLectureModal('${course.id}','${it.id}')" class="px-2 py-1 rounded-lg bg-basebg hover:bg-navy-50 text-gray-500 text-[11px] font-bold">수정</button>
+                      <input type="date" value="${it.scheduledDate || ''}" onchange="moveCourseItem('${course.id}','${it.id}', this.value)"
+                        class="px-2 py-1 rounded-lg border border-line text-xs text-navy-700 bg-basebg font-semibold" title="배정 날짜 변경" />
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+
+            <!-- Add New Lecture -->
+            <form onsubmit="addCourseItem(event,'${course.id}')" class="pt-3 border-t border-line flex flex-wrap gap-2">
+              <input id="new-item-title" type="text" placeholder="이 강좌에 새 강의 추가" class="flex-1 min-w-[200px] px-3 py-2 rounded-xl border border-line text-sm" required />
+              <input id="new-item-dur" type="text" placeholder="시간(예: 45:00)" class="w-28 px-3 py-2 rounded-xl border border-line text-sm" />
+              <button type="submit" class="px-4 py-2 rounded-xl bg-navy-700 text-white font-bold text-sm">강의 추가</button>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- 7.4 BOOKS & DAILY ROUTINE TAB (국어 · 영어 · 문제집 자습 전용) ---
+    function renderBooks() {
+      const br = state.bookRoutine;
+      const prinDone = Object.values(br.korPrinciples).filter(Boolean).length;
+      const workDone = Object.values(br.korWorks).filter(Boolean).length;
+      const korPct = Math.round(((prinDone + workDone) / 88) * 100);
+
+      const curRound = br.wordRoundTab || 1;
+      const r1Done = Object.values(br.wordmaster[1] || {}).filter(Boolean).length;
+      const r2Done = Object.values(br.wordmaster[2] || {}).filter(Boolean).length;
+      const r3Done = Object.values(br.wordmaster[3] || {}).filter(Boolean).length;
+
+      const subOpts = state.subjects.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+
+      return `
+        <div class="space-y-4">
+          <!-- Sub-tabs -->
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-white rounded-3xl p-3.5 border border-line shadow-sm">
+            <div class="flex flex-wrap gap-1.5">
+              <button onclick="setBookSubTab('kor')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold ${state.bookSubTab === 'kor' ? 'bg-pinkw-500 text-white' : 'bg-basebg text-gray-600'}">📖 국어 (매삼비 · 고전시가)</button>
+              <button onclick="setBookSubTab('eng')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold ${state.bookSubTab === 'eng' ? 'bg-navy-700 text-white' : 'bg-basebg text-gray-600'}">🔤 영어 (Wordmaster · 숙제)</button>
+              <button onclick="setBookSubTab('wb')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold ${state.bookSubTab === 'wb' ? 'bg-navy-700 text-white' : 'bg-basebg text-gray-600'}">✏️ 문제집 자습 트래커</button>
+            </div>
+            <span class="text-xs text-gray-500">국어·영어는 강의가 아닌 교재/자습 루틴으로 여기서 관리해요</span>
+          </div>
+
+          ${state.bookSubTab === 'kor' ? `
+            <div class="space-y-4">
+              <!-- Maesambi Counter -->
+              <div class="bg-white rounded-3xl p-4 sm:p-5 border border-line shadow-sm flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 class="font-extrabold text-navy-800 text-base">🌅 매삼비 일일 1회분 누적 카운터</h3>
+                  <p class="text-xs text-gray-500 mt-0.5">아침 8시 독서실 첫 루틴으로 비문학 1회분씩 쌓아가요</p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button onclick="adjustMaesambi(-1)" class="w-9 h-9 rounded-xl bg-basebg border border-line font-bold text-lg text-navy-700">-</button>
+                  <span class="px-4 py-1.5 rounded-xl bg-pinkw-50 border border-pinkw-300 text-pinkw-600 font-extrabold text-base">${br.maesambiCount}회 완료</span>
+                  <button onclick="adjustMaesambi(1)" class="w-9 h-9 rounded-xl bg-pinkw-500 text-white font-bold text-lg">+</button>
+                  <button onclick="addCustomTaskDirect('kor','매삼비 1회분 풀이 + 오답 분석')" class="ml-1 px-3 py-2 rounded-xl bg-navy-700 text-white font-bold text-xs">오늘 할 일 담기</button>
+                </div>
+              </div>
+
+              <!-- 국어의 원리 고전 시가 1부 6원리 + 2부 82작품 -->
+              <div class="bg-white rounded-3xl p-4 sm:p-5 border border-line shadow-sm space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 class="font-extrabold text-navy-800 text-base">📚 『국어의 원리 – 고전 시가 독해』 트래커</h3>
+                    <p class="text-xs text-gray-500">1부 독해 원리 6개 + 2부 고전 시가 82작품 (총 88개 중 <b>${prinDone + workDone}개 완료 · ${korPct}%</b>)</p>
+                  </div>
+                  <button onclick="addCustomTaskDirect('kor','국어의 원리 고전시가 진도 (2~3작품)')" class="px-3.5 py-2 rounded-xl bg-pinkw-500 text-white font-bold text-xs">오늘 할 일 담기</button>
+                </div>
+                <div class="w-full h-2.5 rounded-full bg-gray-100 overflow-hidden">
+                  <div class="h-full rounded-full bg-pinkw-500" style="width:${korPct}%"></div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  ${KOR_GENRE_GROUPS.map(g => {
+                    const nums = [];
+                    for (let n = g.start; n <= g.end; n++) nums.push(n);
+                    const isPrin = g.id === 'g0';
+                    const doneInG = nums.filter(n => isPrin ? br.korPrinciples[n] : br.korWorks[n]).length;
+                    return `
+                      <div class="p-3.5 rounded-2xl bg-basebg border border-line space-y-2">
+                        <div class="flex items-center justify-between">
+                          <span class="text-xs font-extrabold text-navy-700">${g.name}</span>
+                          <span class="text-[11px] font-bold text-pinkw-600">${doneInG}/${nums.length}</span>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5">
+                          ${nums.map(n => {
+                            const checked = isPrin ? br.korPrinciples[n] : br.korWorks[n];
+                            const label = isPrin ? `원리${n}` : String(n).padStart(2,'0');
+                            return `
+                              <button onclick="${isPrin ? `toggleKorPrinciple(${n})` : `toggleKorWork(${n})`}"
+                                class="px-2 py-1 rounded-lg text-[11px] font-bold border transition ${checked ? 'bg-pinkw-500 text-white border-pinkw-500' : 'bg-white text-gray-600 border-line hover:border-pinkw-300'}">
+                                ${label}
+                              </button>
+                            `;
+                          }).join('')}
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            </div>
+          ` : state.bookSubTab === 'eng' ? `
+            <div class="space-y-4">
+              <!-- Wordmaster 2000 3-Round Tracker -->
+              <div class="bg-white rounded-3xl p-4 sm:p-5 border border-line shadow-sm space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 class="font-extrabold text-navy-800 tex
